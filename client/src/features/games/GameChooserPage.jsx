@@ -1,0 +1,57 @@
+import { Button } from '../../components/ui.jsx'
+import { games } from './gameCatalog.js'
+
+export default function GameChooserPage() {
+  const playable = games.filter((g) => g.status === 'mvp')
+  const later = games.filter((g) => g.status !== 'mvp')
+
+  return (
+    <div className="min-h-screen">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
+        <Button variant="secondary" aria-label="Go home">🏠 Home</Button>
+        <div className="flex items-center gap-2 text-lg font-bold">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-sun-100" aria-hidden>🙂</span> Hello, Friend
+        </div>
+        <Button variant="secondary" aria-label="Sound on">🔊 Sound</Button>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-6 pb-16">
+        <h1 className="text-4xl font-bold">What would you like to play?</h1>
+        <p className="mt-2 text-xl text-ink-soft">Pick anything you like. You can stop whenever you want.</p>
+
+        <div className="mt-6 flex items-center gap-4 rounded-card bg-brand-50 p-5 ring-1 ring-brand-100">
+          <span className="text-4xl" aria-hidden>💡</span>
+          <p className="flex-1 text-lg"><strong>Today's idea:</strong> Picture Matching. A short and friendly one.</p>
+          <Button>Try it</Button>
+        </div>
+
+        <div className="mt-8 grid gap-6 md:grid-cols-3">
+          {playable.map((g) => (
+            <button
+              key={g.key}
+              type="button"
+              className={`flex min-h-64 flex-col items-center justify-center gap-4 rounded-[2rem] p-8 text-center shadow-sm ring-1 ring-sand transition hover:-translate-y-1 hover:shadow-lg ${g.tint}`}
+            >
+              <span className="text-7xl" aria-hidden>{g.icon}</span>
+              <span className="font-display text-2xl font-bold">{g.name}</span>
+              <span className="text-lg text-ink-soft">{g.blurb}</span>
+            </button>
+          ))}
+        </div>
+
+        <h2 className="mt-14 text-2xl font-bold">Coming soon</h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          {later.map((g) => (
+            <div key={g.key} className="flex items-center gap-4 rounded-2xl bg-sand/60 p-4 opacity-80" aria-disabled="true">
+              <span className="text-4xl grayscale" aria-hidden>{g.icon}</span>
+              <div>
+                <div className="font-bold">{g.name}</div>
+                <div className="text-sm text-ink-soft">Coming soon</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </main>
+    </div>
+  )
+}

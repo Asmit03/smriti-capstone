@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+/* Single place for design tokens. Change colours/fonts here, not in components. */
+@theme {
+  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+
+  --color-cream: #fbf6ee;
+  --color-sand: #f1e8d9;
+  --color-ink: #2b2a33;
+  --color-ink-soft: #5b5966;
+
+  --color-brand-50: #eef6f3;
+  --color-brand-100: #d5ebe4;
+  --color-brand-500: #2f8f7b;
+  --color-brand-600: #247362;
+  --color-brand-700: #1c5a4d;
+
+  --color-sun-100: #fdeccb;
+  --color-sun-500: #e9a23b;
+  --color-berry-100: #f8dde3;
+  --color-berry-500: #c8506b;
+  --color-sky-100: #dcebf7;
+  --color-sky-500: #3b82b6;
+
+  --radius-card: 1.5rem;
+}
+
+html { font-family: var(--font-sans); background: var(--color-cream); color: var(--color-ink); }
+body { margin: 0; font-size: 18px; line-height: 1.6; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; }
+:focus-visible { outline: 3px solid var(--color-sun-500); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
