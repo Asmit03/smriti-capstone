@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Logo, Button, Disclaimer } from '../../components/ui.jsx'
 import { useAuth, ROLE_HOME } from './AuthContext.jsx'
 
@@ -77,7 +77,8 @@ export default function LoginPage() {
             <Button type="submit" size="lg" className="w-full">Sign in</Button>
           </form>
 
-          <p className="mt-4 text-center text-base text-ink-soft">Demo mode: any email and password will work.</p>
+          <p className="mt-4 text-center text-base text-ink-soft">New here? <Link to={`/signup?role=${role}`} className="font-bold text-brand-700 underline">Create an account</Link></p>
+          <p className="mt-1 text-center text-sm text-ink-soft">Demo mode: any email and password will work.</p>
           <Disclaimer className="mt-8 text-sm" />
         </div>
       </main>

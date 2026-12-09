@@ -23,7 +23,10 @@ export default function LandingPage() {
           <a href="#how" className="hover:text-brand-700">How it works</a>
           <Link to="/login?role=caregiver" className="hover:text-brand-700">For caregivers</Link>
         </nav>
-        <Button variant="secondary" to="/login">Sign in</Button>
+        <div className="flex gap-3">
+          <Button variant="secondary" to="/login">Sign in</Button>
+          <Button to="/signup" className="hidden sm:inline-flex">Sign up</Button>
+        </div>
       </header>
 
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-6 pb-16 pt-8 md:grid-cols-2">
