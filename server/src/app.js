@@ -4,6 +4,19 @@ import cookieParser from 'cookie-parser'
 import { config } from './config.js'
 import authRoutes from './routes/auth.js'
 
+// Production: only CLIENT_ORIGIN. Development: also any localhost / 127.0.0.1 port, because Vite
+// moves to 5174, 5175... when 5173 is busy (for example when two people or two windows run it).
+export function isAllowedOrigin(origin) {
+  if (origin === config.clientOrigin) return true
+  if (config.isProd) return false
+  try {
+    const { protocol, hostname } = new URL(origin)
+    return protocol === 'http:' && (hostname === 'localhost' || hostname === '127.0.0.1')
+  } catch {
+    return false
+  }
+}
+
 export function createApp() {
   const app = express()
   app.disable('x-powered-by')
@@ -15,7 +28,7 @@ export function createApp() {
   // Block cross-site state changes anyway: reject browser requests from other origins.
   app.use((req, res, next) => {
     const origin = req.get('origin')
-    if (origin && origin !== config.clientOrigin && req.method !== 'GET') {
+    if (origin && req.method !== 'GET' && !isAllowedOrigin(origin)) {
       return res.status(403).json({ error: 'Origin not allowed' })
     }
     next()

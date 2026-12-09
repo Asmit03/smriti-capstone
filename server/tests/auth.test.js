@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import mongoose from 'mongoose'
 import { config } from '../src/config.js'
 import { connectAndWipeTestDb } from './helpers/safe-db.js'
-import { createApp } from '../src/app.js'
+import { createApp, isAllowedOrigin } from '../src/app.js'
 import { User } from '../src/models/User.js'
 
 let server, base
@@ -159,4 +159,17 @@ test('a password reset signs out sessions that were open before it', async () =>
   await new Promise((r) => setTimeout(r, 1100)) // JWT times have 1-second resolution
   await client()('POST', '/auth/reset-password', { email, recoveryCode: body.recoveryCode, newPassword: 'brandnew123' })
   assert.equal((await open('GET', '/me')).status, 401)
+})
+
+test('origin check: any localhost port is fine in development, other sites are blocked', async () => {
+  for (const o of ['http://localhost:5173', 'http://localhost:5174', 'http://127.0.0.1:5175']) assert.equal(isAllowedOrigin(o), true, o)
+  for (const o of ['https://evil.example', 'http://localhost.evil.example', 'http://evil.example:5173', 'null', 'not a url']) assert.equal(isAllowedOrigin(o), false, o)
+
+  const post = (origin) => fetch(base + '/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin },
+    body: JSON.stringify({ email: 'nobody@example.test', password: 'whatever123' }),
+  })
+  assert.equal((await post('http://localhost:5174')).status, 401) // reaches the login handler
+  assert.equal((await post('https://evil.example')).status, 403) // blocked before it
 })
