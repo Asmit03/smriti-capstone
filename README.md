@@ -16,7 +16,15 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Screens: `/` landing, `/login`, `/caregiver` dashboard, `/play` game chooser.
+Open http://localhost:5173. Sign-in is a **demo**: pick a role, any email/password works.
+
+| Role | Lands on |
+|---|---|
+| Patient | `/play` (game chooser) |
+| Caregiver | `/caregiver` (dashboard) |
+| Admin | `/admin` (placeholder) |
+
+Unbuilt screens show a friendly `PlaceholderPage`. Replace it in `client/src/App.jsx` when your module is ready.
 
 ## Repo layout
 

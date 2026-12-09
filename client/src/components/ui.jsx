@@ -1,11 +1,13 @@
+import { Link } from 'react-router-dom'
+
 // Small shared UI pieces. Keep these presentational (no data fetching).
 
 export function Logo({ className = '' }) {
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
+    <Link to="/" className={`flex items-center gap-2 ${className}`} aria-label="Smriti home">
       <span className="grid h-10 w-10 place-items-center rounded-2xl bg-brand-600 text-xl text-white" aria-hidden>🌼</span>
-      <span className="font-display text-2xl font-bold text-ink">Smriti</span>
-    </div>
+      <span className="font-display text-2xl font-bold">Smriti</span>
+    </Link>
   )
 }
 
@@ -15,17 +17,12 @@ const variants = {
   warm: 'bg-sun-500 text-ink hover:brightness-95',
 }
 
-export function Button({ variant = 'primary', size = 'md', className = '', children, ...props }) {
+// Pass `to` to render a router link styled as a button; otherwise renders a <button>.
+export function Button({ variant = 'primary', size = 'md', className = '', to, children, ...props }) {
   const sizes = { md: 'min-h-12 px-6 text-base', lg: 'min-h-14 px-8 text-xl' }
-  return (
-    <button
-      type="button"
-      className={`inline-flex items-center justify-center gap-2 rounded-full font-bold transition ${variants[variant]} ${sizes[size]} ${className}`}
-      {...props}
-    >
-      {children}
-    </button>
-  )
+  const cls = `inline-flex items-center justify-center gap-2 rounded-full font-bold transition ${variants[variant]} ${sizes[size]} ${className}`
+  if (to) return <Link to={to} className={cls} {...props}>{children}</Link>
+  return <button type="button" className={cls} {...props}>{children}</button>
 }
 
 export function Card({ className = '', children }) {

@@ -1,9 +1,12 @@
+import { useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Logo, Button, Disclaimer } from '../../components/ui.jsx'
+import { useAuth, ROLE_HOME } from './AuthContext.jsx'
 
 const roles = [
-  { icon: '🙂', label: 'Patient', active: true },
-  { icon: '🤝', label: 'Caregiver' },
-  { icon: '🛠️', label: 'Admin' },
+  { key: 'patient', icon: '🙂', label: 'Patient' },
+  { key: 'caregiver', icon: '🤝', label: 'Caregiver' },
+  { key: 'admin', icon: '🛠️', label: 'Admin' },
 ]
 
 function Field({ label, type = 'text', placeholder }) {
@@ -20,10 +23,23 @@ function Field({ label, type = 'text', placeholder }) {
 }
 
 export default function LoginPage() {
+  const [params] = useSearchParams()
+  const initial = roles.some((r) => r.key === params.get('role')) ? params.get('role') : 'patient'
+  const [role, setRole] = useState(initial)
+  const { login } = useAuth()
+  const navigate = useNavigate()
+
+  // Prototype only: any credentials work. Replace with a real API call later.
+  const onSubmit = (e) => {
+    e.preventDefault()
+    login(role)
+    navigate(ROLE_HOME[role])
+  }
+
   return (
     <div className="grid min-h-screen md:grid-cols-2">
       <aside className="hidden flex-col justify-between bg-brand-600 p-12 text-white md:flex">
-        <Logo className="[&_span:last-child]:text-white" />
+        <Logo className="text-white" />
         <div>
           <h1 className="text-4xl font-bold">Welcome back. We saved your place.</h1>
           <p className="mt-4 max-w-md text-xl text-brand-100">Your games, reminders and favourite memories are waiting.</p>
@@ -39,27 +55,29 @@ export default function LoginPage() {
 
           <div className="mt-6 grid grid-cols-3 gap-3" role="radiogroup" aria-label="Role">
             {roles.map((r) => (
-              <div
-                key={r.label}
+              <button
+                key={r.key}
+                type="button"
                 role="radio"
-                aria-checked={!!r.active}
+                aria-checked={role === r.key}
+                onClick={() => setRole(r.key)}
                 className={`flex flex-col items-center gap-1 rounded-2xl border-2 py-4 text-base font-bold ${
-                  r.active ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-sand bg-white text-ink-soft'
+                  role === r.key ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-sand bg-white text-ink-soft'
                 }`}
               >
                 <span className="text-3xl" aria-hidden>{r.icon}</span>
                 {r.label}
-              </div>
+              </button>
             ))}
           </div>
 
-          <form className="mt-6 space-y-4" onSubmit={(e) => e.preventDefault()}>
+          <form className="mt-6 space-y-4" onSubmit={onSubmit}>
             <Field label="Email" type="email" placeholder="you@example.com" />
             <Field label="Password" type="password" placeholder="••••••••" />
-            <Button size="lg" className="w-full">Sign in</Button>
+            <Button type="submit" size="lg" className="w-full">Sign in</Button>
           </form>
 
-          <p className="mt-4 text-center text-base text-ink-soft">New here? <span className="font-bold text-brand-700">Create an account</span></p>
+          <p className="mt-4 text-center text-base text-ink-soft">Demo mode: any email and password will work.</p>
           <Disclaimer className="mt-8 text-sm" />
         </div>
       </main>

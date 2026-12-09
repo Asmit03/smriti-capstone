@@ -1,17 +1,37 @@
 import { Routes, Route } from 'react-router-dom'
+import { AuthProvider } from './features/auth/AuthContext.jsx'
+import RequireRole from './features/auth/RequireRole.jsx'
 import LandingPage from './features/landing/LandingPage.jsx'
 import LoginPage from './features/auth/LoginPage.jsx'
 import DashboardPage from './features/dashboard/DashboardPage.jsx'
 import GameChooserPage from './features/games/GameChooserPage.jsx'
+import PlaceholderPage from './features/misc/PlaceholderPage.jsx'
 
-// To add a module: create src/features/<name>/, then add one <Route> here.
+// To add a module: create src/features/<name>/, then add a <Route> below.
+// Swap a <PlaceholderPage /> for the real page once it exists.
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/caregiver" element={<DashboardPage />} />
-      <Route path="/play" element={<GameChooserPage />} />
-    </Routes>
+    <AuthProvider>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<LoginPage />} />
+
+        <Route element={<RequireRole roles={['patient']} />}>
+          <Route path="/play" element={<GameChooserPage />} />
+          <Route path="/play/:gameKey" element={<PlaceholderPage title="This game is coming soon" text="We are still building it. Please pick another for now." />} />
+        </Route>
+
+        <Route element={<RequireRole roles={['caregiver']} />}>
+          <Route path="/caregiver" element={<DashboardPage />} />
+          <Route path="/caregiver/:section" element={<PlaceholderPage />} />
+        </Route>
+
+        <Route element={<RequireRole roles={['admin']} />}>
+          <Route path="/admin" element={<PlaceholderPage title="Admin area" text="Game catalog and user management will live here." />} />
+        </Route>
+
+        <Route path="*" element={<PlaceholderPage title="Page not found" text="That page does not exist." />} />
+      </Routes>
+    </AuthProvider>
   )
 }
