@@ -1,39 +1,31 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Logo, Button, Disclaimer } from '../../components/ui.jsx'
 import { useAuth, ROLE_HOME } from './AuthContext.jsx'
-
-const roles = [
-  { key: 'patient', icon: '🙂', label: 'Patient' },
-  { key: 'caregiver', icon: '🤝', label: 'Caregiver' },
-  { key: 'admin', icon: '🛠️', label: 'Admin' },
-]
-
-function Field({ label, type = 'text', placeholder }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-base font-bold">{label}</span>
-      <input
-        type={type}
-        placeholder={placeholder}
-        className="h-14 w-full rounded-2xl border-2 border-sand bg-white px-4 text-lg placeholder:text-ink-soft/60 focus:border-brand-500"
-      />
-    </label>
-  )
-}
+import { Field, FormError } from './FormParts.jsx'
 
 export default function LoginPage() {
-  const [params] = useSearchParams()
-  const initial = roles.some((r) => r.key === params.get('role')) ? params.get('role') : 'patient'
-  const [role, setRole] = useState(initial)
-  const { login } = useAuth()
+  const { user, login } = useAuth()
   const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  // Prototype only: any credentials work. Replace with a real API call later.
-  const onSubmit = (e) => {
+  // Already signed in (for example after a refresh): go straight to your own home.
+  if (user) return <Navigate to={ROLE_HOME[user.role]} replace />
+
+  const onSubmit = async (e) => {
     e.preventDefault()
-    login(role)
-    navigate(ROLE_HOME[role])
+    setError('')
+    setBusy(true)
+    try {
+      const u = await login(email, password)
+      navigate(ROLE_HOME[u.role], { replace: true })
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
   }
 
   return (
@@ -51,34 +43,18 @@ export default function LoginPage() {
         <div className="w-full max-w-md">
           <Logo className="mb-8 md:hidden" />
           <h2 className="text-3xl font-bold">Sign in</h2>
-          <p className="mt-1 text-ink-soft">Who is signing in today?</p>
-
-          <div className="mt-6 grid grid-cols-3 gap-3" role="radiogroup" aria-label="Role">
-            {roles.map((r) => (
-              <button
-                key={r.key}
-                type="button"
-                role="radio"
-                aria-checked={role === r.key}
-                onClick={() => setRole(r.key)}
-                className={`flex flex-col items-center gap-1 rounded-2xl border-2 py-4 text-base font-bold ${
-                  role === r.key ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-sand bg-white text-ink-soft'
-                }`}
-              >
-                <span className="text-3xl" aria-hidden>{r.icon}</span>
-                {r.label}
-              </button>
-            ))}
-          </div>
+          <p className="mt-1 text-ink-soft">Use the email and password you signed up with.</p>
 
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
-            <Field label="Email" type="email" placeholder="you@example.com" />
-            <Field label="Password" type="password" placeholder="••••••••" />
-            <Button type="submit" size="lg" className="w-full">Sign in</Button>
+            <FormError>{error}</FormError>
+            <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+            <Field label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" />
+            <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</Button>
           </form>
 
-          <p className="mt-4 text-center text-base text-ink-soft">New here? <Link to={`/signup?role=${role}`} className="font-bold text-brand-700 underline">Create an account</Link></p>
-          <p className="mt-1 text-center text-sm text-ink-soft">Demo mode: any email and password will work.</p>
+          <p className="mt-4 text-center text-base text-ink-soft">
+            New here? <Link to="/signup" className="font-bold text-brand-700 underline">Create an account</Link>
+          </p>
           <Disclaimer className="mt-8 text-sm" />
         </div>
       </main>

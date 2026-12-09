@@ -1,24 +1,25 @@
-import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { games } from './gameCatalog.js'
 
 export default function GameChooserPage() {
-  const { logout } = useAuth()
+  const { user, logout, updatePreferences } = useAuth()
   const navigate = useNavigate()
-  const [sound, setSound] = useState(true)
+  // Remembered per person on the server, so it is the same on any device.
+  const sound = user.preferences.sound
+  const toggleSound = () => updatePreferences({ sound: !sound }).catch(() => {})
   const playable = games.filter((g) => g.status === 'mvp')
   const later = games.filter((g) => g.status !== 'mvp')
 
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
-        <Button variant="secondary" onClick={() => { logout(); navigate('/') }}>👋 Sign out</Button>
+        <Button variant="secondary" onClick={() => { navigate('/'); logout() }}>👋 Sign out</Button>
         <div className="flex items-center gap-2 text-lg font-bold">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-sun-100" aria-hidden>🙂</span> Hello, Friend
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-sun-100" aria-hidden>🙂</span> Hello, {user.displayName.split(' ')[0]}
         </div>
-        <Button variant="secondary" aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? '🔊 Sound on' : '🔇 Sound off'}</Button>
+        <Button variant="secondary" aria-pressed={sound} onClick={toggleSound}>{sound ? '🔊 Sound on' : '🔇 Sound off'}</Button>
       </header>
 
       <main className="mx-auto max-w-5xl px-6 pb-16">

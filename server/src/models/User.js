@@ -1,0 +1,41 @@
+import mongoose from 'mongoose'
+
+export const ROLES = ['patient', 'caregiver', 'admin']
+
+const userSchema = new mongoose.Schema(
+  {
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    passwordHash: { type: String, required: true, select: false },
+    role: { type: String, enum: ROLES, required: true },
+    displayName: { type: String, required: true, trim: true, maxlength: 80 },
+    status: { type: String, enum: ['active', 'disabled'], default: 'active' },
+    consent: {
+      acceptedAt: Date,
+      textVersion: String,
+    },
+    // Per-user data the app remembers between visits.
+    preferences: {
+      sound: { type: Boolean, default: true },
+      textSize: { type: String, enum: ['normal', 'large', 'xlarge'], default: 'normal' },
+      highContrast: { type: Boolean, default: false },
+      reducedMotion: { type: Boolean, default: false },
+    },
+  },
+  { timestamps: true },
+)
+
+userSchema.index({ role: 1, status: 1 })
+
+// Only fields that are safe to send to the browser. Never includes the password hash.
+userSchema.methods.toPublic = function () {
+  return {
+    id: this._id.toString(),
+    email: this.email,
+    role: this.role,
+    displayName: this.displayName,
+    preferences: this.preferences,
+    createdAt: this.createdAt,
+  }
+}
+
+export const User = mongoose.model('User', userSchema)

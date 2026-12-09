@@ -38,7 +38,7 @@ const nav = [
 export default function DashboardPage() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
-  const signOut = () => { logout(); navigate('/') }
+  const signOut = () => { navigate('/'); logout() }
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-64 shrink-0 flex-col gap-8 border-r border-sand bg-white p-6 lg:flex">
@@ -56,7 +56,7 @@ export default function DashboardPage() {
           ))}
         </nav>
         <div className="mt-auto space-y-3 rounded-2xl bg-sand p-4 text-sm text-ink-soft">
-          <div>Signed in as <strong className="text-ink">{user.name}</strong></div>
+          <div>Signed in as <strong className="text-ink">{user.displayName}</strong></div>
           <Button variant="secondary" className="!min-h-10 w-full !px-4 text-sm" onClick={signOut}>Sign out</Button>
         </div>
       </aside>
@@ -65,7 +65,7 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-ink-soft">Caregiver view</p>
-            <h1 className="text-3xl font-bold">Good morning 👋</h1>
+            <h1 className="text-3xl font-bold">Hello, {user.displayName.split(' ')[0]} 👋</h1>
           </div>
           <div className="flex items-center gap-3 rounded-full bg-white py-2 pl-2 pr-5 ring-1 ring-sand">
             <span className="grid h-10 w-10 place-items-center rounded-full bg-sun-100 text-xl" aria-hidden>👴</span>
