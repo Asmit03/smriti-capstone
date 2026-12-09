@@ -8,6 +8,7 @@ import ForgotPasswordPage from './features/auth/ForgotPasswordPage.jsx'
 import VerifyEmailPage from './features/auth/VerifyEmailPage.jsx'
 import DashboardPage from './features/dashboard/DashboardPage.jsx'
 import GameChooserPage from './features/games/GameChooserPage.jsx'
+import GamePage from './features/games/GamePage.jsx'
 import PlaceholderPage from './features/misc/PlaceholderPage.jsx'
 import { PatientProvider } from './features/patients/PatientContext.jsx'
 import RequireActivePatient from './features/patients/RequireActivePatient.jsx'
@@ -31,7 +32,7 @@ export default function App() {
         <Route element={<RequireRole roles={['patient', 'caregiver']} />}>
           <Route element={<RequireActivePatient />}>
             <Route path="/play" element={<GameChooserPage />} />
-            <Route path="/play/:gameKey" element={<PlaceholderPage title="This game is coming soon" text="We are still building it. Please pick another for now." />} />
+            <Route path="/play/:gameKey" element={<GamePage />} />
           </Route>
         </Route>
 

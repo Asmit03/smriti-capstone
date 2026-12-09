@@ -89,6 +89,8 @@ Gmail steps (free, roughly 500 emails a day; confirm the current limit with Goog
 | `GET/POST /api/v1/patients` | Caregiver only: list / create patient profiles (name, picture, optional 4-digit PIN; max 20) |
 | `PATCH/DELETE /api/v1/patients/:id` | Caregiver only: edit (`pin: null` removes the PIN) / delete (only the creator). Another caregiver's profile answers 404 |
 | `POST /api/v1/patients/:id/verify-pin` | Check a profile's PIN for the shared-device screen (rate-limited, 10 tries per 15 min per client) |
+| `POST /api/v1/patients/:id/game-sessions` | Caregiver only: save one finished or stopped game (level, times, attempts, matches, hints). Safe to retry: the same `clientEventId` is stored once |
+| `GET /api/v1/patients/:id/summary?tz=` | Caregiver only: last 7 days of participation (counts per day, finished, average time) for the dashboard. Neutral numbers only |
 | `GET /api/v1/me` | Who am I (also used to restore the session on refresh) |
 | `PATCH /api/v1/me` | Update display name and preferences (sound, text size, contrast, motion) |
 
