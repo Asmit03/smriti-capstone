@@ -1,32 +1,53 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { api, ApiError } from '../../lib/api.js'
 
-// FAKE auth for the prototype: stores the chosen role in localStorage.
-// Replace the internals with real API calls later; keep the { user, login, logout } shape
-// so the rest of the app doesn't change.
+// Real auth: the server keeps the session in an httpOnly cookie. This context only mirrors
+// "who is signed in" for the UI. user === undefined while we check, null when signed out.
 const AuthContext = createContext(null)
-const KEY = 'smriti.user'
 
 export const ROLE_HOME = { patient: '/play', caregiver: '/caregiver', admin: '/admin' }
 
-const NAMES = { patient: 'Sample Patient', caregiver: 'Sample Caregiver', admin: 'Sample Admin' }
-
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(KEY)) } catch { return null }
-  })
+  const [user, setUser] = useState(undefined)
 
-  const login = (role) => {
-    const u = { role, name: NAMES[role] }
-    localStorage.setItem(KEY, JSON.stringify(u))
-    setUser(u)
-    return u
-  }
-  const logout = () => {
-    localStorage.removeItem(KEY)
-    setUser(null)
-  }
+  useEffect(() => {
+    let cancelled = false
+    api('/me')
+      .then((d) => !cancelled && setUser(d.user))
+      .catch((e) => {
+        // 401 = not signed in. Any other error (server down) also shows the signed-out UI.
+        if (!cancelled) setUser(null)
+        if (!(e instanceof ApiError) || e.status !== 401) console.warn('Could not check session:', e.message)
+      })
+    return () => { cancelled = true }
+  }, [])
 
-  return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>
+  const login = useCallback(async (email, password) => {
+    const d = await api('/auth/login', { method: 'POST', body: { email, password } })
+    setUser(d.user)
+    return d.user
+  }, [])
+
+  const register = useCallback(async (fields) => {
+    const d = await api('/auth/register', { method: 'POST', body: fields })
+    setUser(d.user)
+    return d.user
+  }, [])
+
+  const logout = useCallback(async () => {
+    try { await api('/auth/logout', { method: 'POST' }) } finally { setUser(null) }
+  }, [])
+
+  // Saves settings on the server so they follow the person to any device.
+  const updatePreferences = useCallback(async (preferences) => {
+    const d = await api('/me', { method: 'PATCH', body: { preferences } })
+    setUser(d.user)
+    return d.user
+  }, [])
+
+  return (
+    <AuthContext.Provider value={{ user, login, register, logout, updatePreferences }}>{children}</AuthContext.Provider>
+  )
 }
 
 export const useAuth = () => useContext(AuthContext)

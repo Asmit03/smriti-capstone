@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Logo, Button, Disclaimer } from '../../components/ui.jsx'
 import { useAuth, ROLE_HOME } from './AuthContext.jsx'
+import { Field, FormError } from './FormParts.jsx'
 
 // Admins are not self-registered (SRS: admin accounts are managed by the team).
 const roles = [
@@ -9,32 +10,30 @@ const roles = [
   { key: 'patient', icon: '🙂', label: 'Patient', hint: 'I want to play' },
 ]
 
-function Field({ label, type = 'text', placeholder, hint }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-base font-bold">{label}</span>
-      <input
-        required
-        type={type}
-        placeholder={placeholder}
-        className="h-14 w-full rounded-2xl border-2 border-sand bg-white px-4 text-lg placeholder:text-ink-soft/60 focus:border-brand-500"
-      />
-      {hint && <span className="mt-1 block text-sm text-ink-soft">{hint}</span>}
-    </label>
-  )
-}
-
 export default function SignupPage() {
   const [params] = useSearchParams()
-  const [role, setRole] = useState(params.get('role') === 'patient' ? 'patient' : 'caregiver')
-  const { login } = useAuth()
+  const { user, register } = useAuth()
   const navigate = useNavigate()
+  const [role, setRole] = useState(params.get('role') === 'patient' ? 'patient' : 'caregiver')
+  const [form, setForm] = useState({ displayName: '', email: '', password: '', consentAccepted: false })
+  const [error, setError] = useState({ message: '', field: '' })
+  const [busy, setBusy] = useState(false)
 
-  // Prototype only: no account is created. Replace with POST /auth/register later.
-  const onSubmit = (e) => {
+  if (user) return <Navigate to={ROLE_HOME[user.role]} replace />
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+
+  const onSubmit = async (e) => {
     e.preventDefault()
-    login(role)
-    navigate(ROLE_HOME[role])
+    setError({ message: '', field: '' })
+    setBusy(true)
+    try {
+      const u = await register({ ...form, role })
+      navigate(ROLE_HOME[u.role], { replace: true })
+    } catch (err) {
+      setError({ message: err.message, field: err.field })
+      setBusy(false)
+    }
   }
 
   return (
@@ -74,14 +73,15 @@ export default function SignupPage() {
           </div>
 
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
-            <Field label="Full name" placeholder="Your name" />
-            <Field label="Email" type="email" placeholder="you@example.com" />
-            <Field label="Password" type="password" placeholder="At least 8 characters" />
+            <FormError>{error.message}</FormError>
+            <Field label="Full name" autoComplete="name" required maxLength={80} value={form.displayName} onChange={set('displayName')} error={error.field === 'displayName'} placeholder="Your name" />
+            <Field label="Email" type="email" autoComplete="email" required value={form.email} onChange={set('email')} error={error.field === 'email'} placeholder="you@example.com" />
+            <Field label="Password" type="password" autoComplete="new-password" required minLength={8} value={form.password} onChange={set('password')} error={error.field === 'password'} placeholder="At least 8 characters" />
             <label className="flex items-start gap-3 rounded-2xl bg-sand/60 p-4 text-base">
-              <input required type="checkbox" className="mt-1 h-6 w-6 shrink-0 accent-brand-600" />
+              <input required type="checkbox" checked={form.consentAccepted} onChange={set('consentAccepted')} className="mt-1 h-6 w-6 shrink-0 accent-brand-600" />
               <span>I understand how my information is used and agree to the <strong>terms and privacy notice</strong>.</span>
             </label>
-            <Button type="submit" size="lg" className="w-full">Create account</Button>
+            <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? 'Creating account...' : 'Create account'}</Button>
           </form>
 
           <p className="mt-4 text-center text-base text-ink-soft">

@@ -6,25 +6,39 @@ AI-based cognitive gaming and memory assistance platform for elderly dementia pa
 
 ## Status
 
-Prototype stage: static, presentable screens (landing, login, caregiver dashboard, game chooser). Interactions, backend and games come next.
+Working: real accounts (signup, login, remembered sessions, saved preferences) and the main screens (landing, login, signup, caregiver dashboard, game chooser). Dashboard data is still sample data. Games come next.
 
-## Run the client
+## Run it locally
+
+You need Node 20+ and Docker Desktop (for MongoDB). Use three PowerShell windows, or run them one after another.
 
 ```powershell
+# 1. Database (from the repo root, Docker Desktop must be running)
+docker compose up -d
+
+# 2. API (http://localhost:4000)
+cd server
+npm install
+npm run seed
+npm run dev
+```
+
+```powershell
+# 3. Website (http://localhost:5173), in a new window
 cd client
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Sign-in is a **demo**: pick a role, any email/password works.
+Open http://localhost:5173. Sign in with a demo account (password `demo1234`) or create your own at `/signup`:
 
-| Role | Lands on |
+| Account | Lands on |
 |---|---|
-| Patient | `/play` (game chooser) |
-| Caregiver | `/caregiver` (dashboard) |
-| Admin | `/admin` (placeholder) |
+| `patient@demo.test` | `/play` (game chooser) |
+| `caregiver@demo.test` | `/caregiver` (dashboard) |
+| `admin@demo.test` | `/admin` (placeholder) |
 
-Unbuilt screens show a friendly `PlaceholderPage`. Replace it in `client/src/App.jsx` when your module is ready.
+Accounts and settings are stored in MongoDB, so they are remembered between visits and devices. Unbuilt screens show a friendly `PlaceholderPage`; replace it in `client/src/App.jsx` when your module is ready. More detail in [server/README.md](server/README.md).
 
 ## Repo layout
 
@@ -34,7 +48,7 @@ Unbuilt screens show a friendly `PlaceholderPage`. Replace it in `client/src/App
 | `client/src/features/<module>/` | One folder per module (landing, auth, games, dashboard, ...). **Own your folder.** |
 | `client/src/components/` | Shared UI pieces (buttons, cards) |
 | `client/src/styles/theme.css` | Colours, fonts, spacing tokens: edit here, not in components |
-| `server/` | Express API (not started yet) |
+| `server/` | Express + MongoDB API (auth done; see server/README.md) |
 | `shared/` | Game config JSON and types shared by client and server (not started yet) |
 | `docs/` | [SRS](docs/SRS.md) and [System Design](docs/system-design.md) |
 

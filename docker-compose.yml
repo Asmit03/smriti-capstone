@@ -1,0 +1,14 @@
+# Local MongoDB for development. Start with: docker compose up -d
+# Data persists in the named volume `smriti-mongo-data` (remove it with `docker compose down -v`).
+services:
+  mongo:
+    image: mongo:7
+    container_name: smriti-mongo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"   # bound to localhost only
+    volumes:
+      - smriti-mongo-data:/data/db
+
+volumes:
+  smriti-mongo-data:
