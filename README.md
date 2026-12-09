@@ -40,6 +40,8 @@ Open the address Vite prints. Sign in with a demo account (password `demo1234`) 
 
 **Picture Matching** is playable (three levels: 3, 4 or 6 pairs). It is calm by design: no timer, no "wrong" messages, a hint button, and "Stop for now" at any time. Each finished or stopped game is saved to the patient profile that was playing, and the caregiver dashboard shows real numbers from it (activities this week, finished, average time, per-day chart). Reminders and memory prompts on the dashboard are still sample data.
 
+**Try without signing up:** the game cards on the landing page open a public demo (`/try/<game>`). It is fully playable but nothing is saved, and the finish screen invites the visitor to create an account. Games that are not built yet show "Coming soon" there.
+
 To add the next game (Identify the Object, Complete the Sequence): build a component that takes `{ level, onEnd(outcome, metrics) }`, register it in `frontend/src/features/games/registry.js`, and add its key to `GAME_KEYS` in `backend/src/models/GameSession.js`. The start screen, result saving and finish screen come from the shared `GamePage`. Game rules live in plain files (`logic.js`) with tests: `cd frontend && npm test`.
 
 ### Patients do not sign up

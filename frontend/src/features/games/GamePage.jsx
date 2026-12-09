@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui.jsx'
 import { api } from '../../lib/api.js'
 import PlaceholderPage from '../misc/PlaceholderPage.jsx'
@@ -9,7 +9,8 @@ import { playable } from './registry.js'
 
 // The same frame for every game: start screen -> the game -> finish screen. It also saves the result
 // to the profile that is playing (when a caregiver picked one on "Who is playing?").
-export default function GamePage() {
+// guest = the public demo from the landing page (/try/...): fully playable, nothing is saved.
+export default function GamePage({ guest = false }) {
   const { gameKey } = useParams()
   const { active } = usePatients()
   const entry = playable[gameKey]
@@ -33,7 +34,7 @@ export default function GamePage() {
   }
 
   const save = async (body) => {
-    if (!active) return // a patient with their own account has no profile to save into yet
+    if (guest || !active) return // demo play, or a patient with their own account (no profile to save into yet)
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         await api(`/patients/${active.id}/game-sessions`, { method: 'POST', body })
@@ -64,12 +65,19 @@ export default function GamePage() {
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
-        <Button variant="secondary" to="/play">← All games</Button>
+        <Button variant="secondary" to={guest ? '/' : '/play'}>{guest ? '← Back' : '← All games'}</Button>
         <div className="flex items-center gap-2 text-lg font-bold">
           <span className="text-3xl" aria-hidden>{info.icon}</span> {info.name}
         </div>
-        <span className="w-28 text-right text-lg" aria-hidden>{active?.avatar}</span>
+        <span className="w-28 text-right text-lg" aria-hidden>{!guest && active?.avatar}</span>
       </header>
+
+      {guest && (
+        <p className="mx-auto max-w-3xl rounded-2xl bg-sky-100 px-5 py-3 text-center text-base text-ink-soft">
+          <strong className="text-ink">Demo:</strong> play as much as you like. Results are not saved.{' '}
+          <Link to="/signup" className="font-bold text-brand-700 underline">Create a free account</Link> to keep progress.
+        </p>
+      )}
 
       <main className="mx-auto max-w-4xl px-6 pb-16">
         {phase === 'intro' && (
@@ -114,9 +122,14 @@ export default function GamePage() {
             )}
             <div className="mt-8 flex flex-wrap justify-center gap-4">
               <Button size="lg" onClick={start}>Play again</Button>
-              <Button size="lg" variant="secondary" to="/play">Choose another game</Button>
+              {guest ? (
+                <Button size="lg" variant="secondary" to="/signup">Create an account to save progress</Button>
+              ) : (
+                <Button size="lg" variant="secondary" to="/play">Choose another game</Button>
+              )}
             </div>
-            {!active && <p className="mt-6 text-sm text-ink-soft">Your results are not saved on this screen yet.</p>}
+            {guest && <p className="mt-6 text-sm text-ink-soft">This was a demo, so nothing was saved. <Link to="/" className="font-bold text-brand-700 underline">Back to home</Link></p>}
+            {!guest && !active && <p className="mt-6 text-sm text-ink-soft">Your results are not saved on this screen yet.</p>}
           </div>
         )}
       </main>
