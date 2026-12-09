@@ -1,22 +1,18 @@
 import { useState } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Logo, Button, Disclaimer } from '../../components/ui.jsx'
 import { useAuth, ROLE_HOME } from './AuthContext.jsx'
 import { Field, FormError } from './FormParts.jsx'
 import RecoveryCodeNotice from './RecoveryCodeNotice.jsx'
 import GoogleButton from './GoogleButton.jsx'
 
-// Admins are not self-registered (SRS: admin accounts are managed by the team).
-const roles = [
-  { key: 'caregiver', icon: '🤝', label: 'Caregiver', hint: 'I look after someone' },
-  { key: 'patient', icon: '🙂', label: 'Patient', hint: 'I want to play' },
-]
+// Self-signup is for caregivers only. Patients get a profile from a caregiver, and admin accounts are
+// managed by the team (SRS). The API still accepts role "patient" for a future "I am the patient" option.
+const role = 'caregiver'
 
 export default function SignupPage() {
-  const [params] = useSearchParams()
   const { user, register, adoptUser, googleSignIn } = useAuth()
   const navigate = useNavigate()
-  const [role, setRole] = useState(params.get('role') === 'patient' ? 'patient' : 'caregiver')
   const [form, setForm] = useState({ displayName: '', email: '', password: '', consentAccepted: false })
   const [error, setError] = useState({ message: '', field: '' })
   const [busy, setBusy] = useState(false)
@@ -74,27 +70,11 @@ export default function SignupPage() {
             />
           ) : (
           <>
-          <h2 className="text-3xl font-bold">Create an account</h2>
-          <p className="mt-1 text-ink-soft">I am signing up as</p>
-
-          <div className="mt-4 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Role">
-            {roles.map((r) => (
-              <button
-                key={r.key}
-                type="button"
-                role="radio"
-                aria-checked={role === r.key}
-                onClick={() => setRole(r.key)}
-                className={`flex flex-col items-center gap-1 rounded-2xl border-2 py-4 text-base font-bold ${
-                  role === r.key ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-sand bg-white text-ink-soft'
-                }`}
-              >
-                <span className="text-3xl" aria-hidden>{r.icon}</span>
-                {r.label}
-                <span className="text-sm font-normal">{r.hint}</span>
-              </button>
-            ))}
-          </div>
+          <h2 className="text-3xl font-bold">Create a caregiver account</h2>
+          <p className="mt-1 text-ink-soft">
+            For family members, carers and staff. After signing up you add a profile for each person you care for:
+            they do not need an email or password.
+          </p>
 
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
             <FormError>{error.message}</FormError>

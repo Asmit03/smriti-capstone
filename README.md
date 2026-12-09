@@ -32,9 +32,13 @@ Open the address Vite prints. Sign in with a demo account (password `demo1234`) 
 
 | Account | Lands on |
 |---|---|
-| `patient@demo.test` | `/play` (game chooser) |
-| `caregiver@demo.test` | `/caregiver` (dashboard) |
+| `caregiver@demo.test` | `/caregiver` (dashboard). **The main way in.** Has a demo patient profile ("Amma", no PIN). |
+| `patient@demo.test` | `/play` (game chooser). A patient with their own account, optional |
 | `admin@demo.test` | `/admin` (placeholder) |
+
+### Patients do not sign up
+
+A **caregiver** signs up (`/signup`), then adds a **profile** for each person they care for under *Patients* (`/caregiver/patients`): name, picture and an optional 4-digit PIN. The patient needs no email or password. On a shared tablet the caregiver taps **Hand over to patient** (`/who`); the patient taps their own picture (and enters their PIN, if set) and lands on the game chooser. **Not me** hands the screen back. A caregiver can have many profiles; the data model already allows a profile to be shared by several caregivers (the invite flow is not built yet).
 
 Accounts and settings are stored in the shared database, so they are remembered between visits and devices. Unbuilt screens show a friendly `PlaceholderPage`; replace it in `frontend/src/App.jsx` when your module is ready.
 
@@ -54,7 +58,8 @@ Accounts and settings are stored in the shared database, so they are remembered 
 | Signup, login, logout | Email verification |
 | **Sign in with Google** (needs a free Google Cloud client ID, see [backend/README.md](backend/README.md#google-sign-in-optional)) | Facebook/other providers |
 | **Forgot password** via a one-time recovery code (no email needed) | Caregiver/admin-assisted reset for people who lost the code |
-| Session remembered for 7 days, survives refresh | Linking a caregiver to a patient, consent withdrawal |
+| Session remembered for 7 days, survives refresh | Inviting a second caregiver to a profile, consent withdrawal |
+| **Patient profiles** created by caregivers, optional PIN | Linking a profile to its own patient account |
 | Name and settings saved per user | Admin screens (user list, disable account) |
 | Roles enforced by the API; login attempts rate-limited | Email verification |
 

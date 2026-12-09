@@ -8,24 +8,34 @@ import ForgotPasswordPage from './features/auth/ForgotPasswordPage.jsx'
 import DashboardPage from './features/dashboard/DashboardPage.jsx'
 import GameChooserPage from './features/games/GameChooserPage.jsx'
 import PlaceholderPage from './features/misc/PlaceholderPage.jsx'
+import { PatientProvider } from './features/patients/PatientContext.jsx'
+import RequireActivePatient from './features/patients/RequireActivePatient.jsx'
+import WhoIsPlayingPage from './features/patients/WhoIsPlayingPage.jsx'
+import ManagePatientsPage from './features/patients/ManagePatientsPage.jsx'
 
 // To add a module: create src/features/<name>/, then add a <Route> below.
 // Swap a <PlaceholderPage /> for the real page once it exists.
 export default function App() {
   return (
     <AuthProvider>
+      <PatientProvider>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
-        <Route element={<RequireRole roles={['patient']} />}>
-          <Route path="/play" element={<GameChooserPage />} />
-          <Route path="/play/:gameKey" element={<PlaceholderPage title="This game is coming soon" text="We are still building it. Please pick another for now." />} />
+        {/* Patients with their own account, or a caregiver who picked a profile on "Who is playing?". */}
+        <Route element={<RequireRole roles={['patient', 'caregiver']} />}>
+          <Route element={<RequireActivePatient />}>
+            <Route path="/play" element={<GameChooserPage />} />
+            <Route path="/play/:gameKey" element={<PlaceholderPage title="This game is coming soon" text="We are still building it. Please pick another for now." />} />
+          </Route>
         </Route>
 
         <Route element={<RequireRole roles={['caregiver']} />}>
+          <Route path="/who" element={<WhoIsPlayingPage />} />
+          <Route path="/caregiver/patients" element={<ManagePatientsPage />} />
           <Route path="/caregiver" element={<DashboardPage />} />
           <Route path="/caregiver/:section" element={<PlaceholderPage />} />
         </Route>
@@ -36,6 +46,7 @@ export default function App() {
 
         <Route path="*" element={<PlaceholderPage title="Page not found" text="That page does not exist." />} />
       </Routes>
+      </PatientProvider>
     </AuthProvider>
   )
 }

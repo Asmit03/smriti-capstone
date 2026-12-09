@@ -1,6 +1,8 @@
-import { NavLink, useNavigate } from 'react-router-dom'
-import { Logo, Card, Button } from '../../components/ui.jsx'
+import { useState } from 'react'
+import { Card, Button } from '../../components/ui.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
+import { usePatients } from '../patients/PatientContext.jsx'
+import CaregiverShell from './CaregiverShell.jsx'
 
 // Sample data only. Replace with API data later (see docs/system-design.md, GET /patients/:id/dashboard).
 const stats = [
@@ -27,52 +29,38 @@ const memories = [
   { icon: '🏡', title: 'The house in Shillong', text: 'Photo prompt, shown daily' },
 ]
 
-const nav = [
-  { label: 'Overview', to: '/caregiver' },
-  { label: 'Activity', to: '/caregiver/activity' },
-  { label: 'Reminders', to: '/caregiver/reminders' },
-  { label: 'Memories', to: '/caregiver/memories' },
-  { label: 'Settings', to: '/caregiver/settings' },
-]
-
 export default function DashboardPage() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
-  const signOut = () => { navigate('/'); logout() }
+  const { user } = useAuth()
+  const { patients } = usePatients()
+  const [viewId, setViewId] = useState('')
+  const viewing = patients?.find((p) => p.id === viewId) || patients?.[0]
   return (
-    <div className="flex min-h-screen">
-      <aside className="hidden w-64 shrink-0 flex-col gap-8 border-r border-sand bg-white p-6 lg:flex">
-        <Logo />
-        <nav className="flex flex-col gap-1" aria-label="Caregiver">
-          {nav.map((n) => (
-            <NavLink
-              key={n.label}
-              to={n.to}
-              end
-              className={({ isActive }) => `rounded-xl px-4 py-3 text-base font-bold ${isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-soft hover:bg-sand/60'}`}
-            >
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="mt-auto space-y-3 rounded-2xl bg-sand p-4 text-sm text-ink-soft">
-          <div>Signed in as <strong className="text-ink">{user.displayName}</strong></div>
-          <Button variant="secondary" className="!min-h-10 w-full !px-4 text-sm" onClick={signOut}>Sign out</Button>
-        </div>
-      </aside>
-
-      <main className="flex-1 px-6 py-8 lg:px-10">
+    <CaregiverShell>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-ink-soft">Caregiver view</p>
             <h1 className="text-3xl font-bold">Hello, {user.displayName.split(' ')[0]} 👋</h1>
           </div>
-          <div className="flex items-center gap-3 rounded-full bg-white py-2 pl-2 pr-5 ring-1 ring-sand">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-sun-100 text-xl" aria-hidden>👴</span>
-            <div className="leading-tight">
-              <div className="font-bold">Sample Patient</div>
-              <div className="text-sm text-ink-soft">Access: activity, reminders, memories</div>
-            </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {viewing ? (
+              <label className="flex items-center gap-3 rounded-full bg-white py-2 pl-2 pr-5 ring-1 ring-sand">
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-sun-100 text-xl" aria-hidden>{viewing.avatar}</span>
+                <span className="leading-tight">
+                  <span className="block text-sm text-ink-soft">Showing</span>
+                  <select
+                    aria-label="Patient"
+                    value={viewing.id}
+                    onChange={(e) => setViewId(e.target.value)}
+                    className="bg-transparent font-bold"
+                  >
+                    {patients.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
+                  </select>
+                </span>
+              </label>
+            ) : (
+              patients && <Button variant="secondary" to="/caregiver/patients">+ Add a patient</Button>
+            )}
+            <Button to="/who">Hand over to patient</Button>
           </div>
         </div>
 
@@ -150,7 +138,6 @@ export default function DashboardPage() {
             </ul>
           </Card>
         </div>
-      </main>
-    </div>
+    </CaregiverShell>
   )
 }

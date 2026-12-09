@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { AVATARS } from '../models/PatientProfile.js'
 
 const email = z.string().trim().toLowerCase().email().max(254)
 const password = z.string().min(8, 'Password must be at least 8 characters').max(128)
@@ -47,6 +48,28 @@ export const updateMeSchema = z
   })
   .partial()
   .strict()
+
+const pin = z.string().regex(/^\d{4}$/, 'The PIN must be exactly 4 digits')
+
+export const createPatientSchema = z
+  .object({
+    displayName: z.string().trim().min(1, 'Please enter a name').max(80),
+    avatar: z.enum(AVATARS).optional(),
+    pin: pin.optional(),
+  })
+  .strict()
+
+// pin: null removes the PIN.
+export const updatePatientSchema = z
+  .object({
+    displayName: z.string().trim().min(1, 'Please enter a name').max(80),
+    avatar: z.enum(AVATARS),
+    pin: pin.nullable(),
+  })
+  .partial()
+  .strict()
+
+export const verifyPinSchema = z.object({ pin: z.string().min(1).max(10) }).strict()
 
 // Returns { data } or sends a 400 and returns null.
 export function parse(schema, body, res) {

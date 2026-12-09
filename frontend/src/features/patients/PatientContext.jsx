@@ -1,0 +1,73 @@
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { api } from '../../lib/api.js'
+import { useAuth } from '../auth/AuthContext.jsx'
+
+// The caregiver's patient profiles and which one is "playing" on this device right now.
+// Profiles live on the server; only the active profile's id is remembered in this browser tab.
+const PatientContext = createContext(null)
+
+export const AVATARS = ['👵', '👴', '🧓', '👩', '👨', '🌼', '🌻', '🌿', '🐦', '🦋']
+const ACTIVE_KEY = 'smriti.activePatient'
+
+export function PatientProvider({ children }) {
+  const { user } = useAuth()
+  const isCaregiver = user?.role === 'caregiver'
+  const [patients, setPatients] = useState(null) // null = not loaded yet
+  const [activeId, setActiveId] = useState(() => sessionStorage.getItem(ACTIVE_KEY))
+
+  const refresh = useCallback(async () => {
+    const d = await api('/patients')
+    setPatients(d.patients)
+    return d.patients
+  }, [])
+
+  useEffect(() => {
+    if (!isCaregiver) {
+      setPatients(null)
+      setActiveId(null)
+      sessionStorage.removeItem(ACTIVE_KEY)
+      return
+    }
+    refresh().catch(() => setPatients([]))
+  }, [isCaregiver, refresh])
+
+  const select = useCallback((id) => {
+    setActiveId(id)
+    if (id) sessionStorage.setItem(ACTIVE_KEY, id)
+    else sessionStorage.removeItem(ACTIVE_KEY)
+  }, [])
+
+  const create = useCallback(async (fields) => {
+    const d = await api('/patients', { method: 'POST', body: fields })
+    setPatients((list) => [...(list || []), d.patient])
+    return d.patient
+  }, [])
+
+  const update = useCallback(async (id, fields) => {
+    const d = await api(`/patients/${id}`, { method: 'PATCH', body: fields })
+    setPatients((list) => (list || []).map((p) => (p.id === id ? d.patient : p)))
+    return d.patient
+  }, [])
+
+  const remove = useCallback(async (id) => {
+    await api(`/patients/${id}`, { method: 'DELETE' })
+    setPatients((list) => (list || []).filter((p) => p.id !== id))
+    setActiveId((cur) => {
+      if (cur !== id) return cur
+      sessionStorage.removeItem(ACTIVE_KEY)
+      return null
+    })
+  }, [])
+
+  const verifyPin = useCallback((id, pin) => api(`/patients/${id}/verify-pin`, { method: 'POST', body: { pin } }), [])
+
+  const active = patients?.find((p) => p.id === activeId) || null
+
+  return (
+    <PatientContext.Provider value={{ patients, active, select, create, update, remove, verifyPin, refresh }}>
+      {children}
+    </PatientContext.Provider>
+  )
+}
+
+export const usePatients = () => useContext(PatientContext)
