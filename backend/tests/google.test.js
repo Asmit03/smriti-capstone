@@ -1,5 +1,5 @@
 // Google's token check is replaced with a fake, so these tests never call Google.
-// Needs MongoDB running. Uses its own database so it can run beside auth.test.js.
+// Needs MONGO_URI (backend/.env). Uses its own database so it can run beside auth.test.js.
 import './helpers/env-google.js'
 import { test, before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'

@@ -7,7 +7,8 @@ if (isProd && !process.env.JWT_SECRET) {
 export const config = {
   isProd,
   port: Number(process.env.PORT) || 4000,
-  mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/smriti',
+  // MongoDB Atlas connection string. Required: set it in backend/.env (see backend/README.md).
+  mongoUri: process.env.MONGO_URI || '',
   // Dev-only fallback so teammates can run without a .env. Never used in production.
   jwtSecret: process.env.JWT_SECRET || 'dev-only-insecure-secret',
   // From Google Cloud Console (see server/README.md). Not a secret, but sign-in stays off until it is set.

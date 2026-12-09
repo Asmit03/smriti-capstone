@@ -10,27 +10,25 @@ Working: real accounts (signup, login, remembered sessions, saved preferences) a
 
 ## Run it locally
 
-You need Node 20+ and Docker Desktop (for MongoDB). Use three PowerShell windows, or run them one after another.
+You need Node 20+ and the team's MongoDB Atlas connection string (see [backend/README.md](backend/README.md#database-setup-mongodb-atlas-once-per-team); one person sets it up, everyone shares it). Use two PowerShell windows.
 
 ```powershell
-# 1. Database (from the repo root, Docker Desktop must be running)
-docker compose up -d
-
-# 2. API (http://localhost:4000)
-cd server
+# 1. API (http://localhost:4000), after creating backend/.env
+cd backend
 npm install
+npm run db:check
 npm run seed
 npm run dev
 ```
 
 ```powershell
-# 3. Website (http://localhost:5173), in a new window
-cd client
+# 2. Website (http://localhost:5173), in a new window
+cd frontend
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Sign in with a demo account (password `demo1234`) or create your own at `/signup`:
+Open the address Vite prints. Sign in with a demo account (password `demo1234`) or create your own at `/signup`:
 
 | Account | Lands on |
 |---|---|
@@ -38,22 +36,23 @@ Open http://localhost:5173. Sign in with a demo account (password `demo1234`) or
 | `caregiver@demo.test` | `/caregiver` (dashboard) |
 | `admin@demo.test` | `/admin` (placeholder) |
 
-Accounts and settings are stored in MongoDB, so they are remembered between visits and devices. Unbuilt screens show a friendly `PlaceholderPage`; replace it in `client/src/App.jsx` when your module is ready. More detail in [server/README.md](server/README.md).
+Accounts and settings are stored in the shared database, so they are remembered between visits and devices. Unbuilt screens show a friendly `PlaceholderPage`; replace it in `frontend/src/App.jsx` when your module is ready.
 
 ## Where is the data stored?
 
-- Accounts and settings live in a **MongoDB database named `smriti`, running in a Docker container on your own computer**. There is no cloud account and no cost.
-- The files are kept in a Docker volume (named like `<folder>_smriti-mongo-data`), so data survives restarts and `docker compose down`. It is deleted only by `docker compose down -v` or by removing the volume in Docker Desktop.
-- **Every teammate has their own separate database.** An account created on one laptop does not exist on another. Run `npm run seed` to get the same demo accounts everywhere.
-- Capacity is limited only by disk space. A local MongoDB handles millions of user records, far beyond what a demo needs.
-- Use sample data only. Before any real pilot, the team needs an approved hosting, backup and retention plan (see `docs/SRS.md`, section 9).
+- In a **MongoDB Atlas free cluster** (cloud, no cost). One shared database named `smriti`: an account created by one teammate exists for everyone.
+- `npm run seed` resets the demo accounts for **everybody** (new recovery codes, password back to `demo1234`).
+- The free tier is small (512 MB), shared hardware, with no real backups, so treat the data as disposable. Confirm Atlas's current free-tier limits before relying on it for a demo.
+- Tests use their own databases (`smriti_test_*`, wiped on every run) on the same cluster and never touch `smriti`.
+- **Use sample data only.** Before any real pilot the team needs an approved hosting, backup and retention plan (see `docs/SRS.md`, section 9).
+- The app needs an internet connection to reach Atlas.
 
 ## What login does and does not do yet
 
 | Done | Not done yet |
 |---|---|
 | Signup, login, logout | Email verification |
-| **Sign in with Google** (needs a free Google Cloud client ID, see [server/README.md](server/README.md#google-sign-in-optional)) | Facebook/other providers |
+| **Sign in with Google** (needs a free Google Cloud client ID, see [backend/README.md](backend/README.md#google-sign-in-optional)) | Facebook/other providers |
 | **Forgot password** via a one-time recovery code (no email needed) | Caregiver/admin-assisted reset for people who lost the code |
 | Session remembered for 7 days, survives refresh | Linking a caregiver to a patient, consent withdrawal |
 | Name and settings saved per user | Admin screens (user list, disable account) |
@@ -67,19 +66,19 @@ At signup each person gets a one-time **recovery code** (like `XXXX-XXXX-XXXX-XX
 
 | Path | What lives there |
 |---|---|
-| `client/` | React + Vite + Tailwind front end |
-| `client/src/features/<module>/` | One folder per module (landing, auth, games, dashboard, ...). **Own your folder.** |
-| `client/src/components/` | Shared UI pieces (buttons, cards) |
-| `client/src/styles/theme.css` | Colours, fonts, spacing tokens: edit here, not in components |
-| `server/` | Express + MongoDB API (auth done; see server/README.md) |
+| `frontend/` | React + Vite + Tailwind web app |
+| `frontend/src/features/<module>/` | One folder per module (landing, auth, games, dashboard, ...). **Own your folder.** |
+| `frontend/src/components/` | Shared UI pieces (buttons, cards) |
+| `frontend/src/styles/theme.css` | Colours, fonts, spacing tokens: edit here, not in components |
+| `backend/` | Express + MongoDB Atlas API (auth done; see backend/README.md) |
 | `shared/` | Game config JSON and types shared by client and server (not started yet) |
 | `docs/` | [SRS](docs/SRS.md) and [System Design](docs/system-design.md) |
 
 ## Adding something new
 
-1. Create `client/src/features/<your-module>/`.
-2. Add a `<Route>` in `client/src/App.jsx`.
-3. Add a game: one entry in `client/src/features/games/gameCatalog.js`.
+1. Create `frontend/src/features/<your-module>/`.
+2. Add a `<Route>` in `frontend/src/App.jsx`.
+3. Add a game: one entry in `frontend/src/features/games/gameCatalog.js`.
 
 ## Team conventions
 
