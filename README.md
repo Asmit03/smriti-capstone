@@ -52,10 +52,15 @@ Accounts and settings are stored in MongoDB, so they are remembered between visi
 
 | Done | Not done yet |
 |---|---|
-| Signup, login, logout | **Forgot / reset password** (needs a safe way to deliver a reset link; the baseline has no email service) |
+| Signup, login, logout | Email verification |
+| **Forgot password** via a one-time recovery code (no email needed) | Caregiver/admin-assisted reset for people who lost the code |
 | Session remembered for 7 days, survives refresh | Linking a caregiver to a patient, consent withdrawal |
 | Name and settings saved per user | Admin screens (user list, disable account) |
 | Roles enforced by the API; login attempts rate-limited | Email verification |
+
+### Forgot password (recovery code)
+
+At signup each person gets a one-time **recovery code** (like `XXXX-XXXX-XXXX-XXXX`) and must confirm they saved it. On `/forgot-password` they enter their email, the code and a new password. A code works once: after a reset a new code is shown, the old one stops working, and other open sessions are signed out. Only a hash of the code is stored. `npm run seed` prints fresh codes for the demo accounts (they change on every seed).
 
 ## Repo layout
 

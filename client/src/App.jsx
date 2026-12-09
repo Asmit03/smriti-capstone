@@ -4,6 +4,7 @@ import RequireRole from './features/auth/RequireRole.jsx'
 import LandingPage from './features/landing/LandingPage.jsx'
 import LoginPage from './features/auth/LoginPage.jsx'
 import SignupPage from './features/auth/SignupPage.jsx'
+import ForgotPasswordPage from './features/auth/ForgotPasswordPage.jsx'
 import DashboardPage from './features/dashboard/DashboardPage.jsx'
 import GameChooserPage from './features/games/GameChooserPage.jsx'
 import PlaceholderPage from './features/misc/PlaceholderPage.jsx'
@@ -17,6 +18,7 @@ export default function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
         <Route element={<RequireRole roles={['patient']} />}>
           <Route path="/play" element={<GameChooserPage />} />

@@ -23,9 +23,10 @@ Optional environment variables (defaults work locally): `PORT`, `MONGO_URI`, `JW
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /api/v1/auth/register` | Create caregiver or patient account (admins are never self-registered); records consent |
+| `POST /api/v1/auth/register` | Create caregiver or patient account (admins are never self-registered); records consent; returns the one-time recovery code |
 | `POST /api/v1/auth/login` | Sign in (rate-limited, generic error on failure) |
 | `POST /api/v1/auth/logout` | End the session |
+| `POST /api/v1/auth/reset-password` | Forgot password: email + recovery code + new password; returns a new recovery code (stricter rate limit) |
 | `GET /api/v1/me` | Who am I (also used to restore the session on refresh) |
 | `PATCH /api/v1/me` | Update display name and preferences (sound, text size, contrast, motion) |
 

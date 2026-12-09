@@ -28,11 +28,10 @@ export function AuthProvider({ children }) {
     return d.user
   }, [])
 
-  const register = useCallback(async (fields) => {
-    const d = await api('/auth/register', { method: 'POST', body: fields })
-    setUser(d.user)
-    return d.user
-  }, [])
+  // Creates the account and returns { user, recoveryCode }. The caller shows the one-time recovery
+  // code, then calls adoptUser(user) to enter the app (so the page isn't redirected away too early).
+  const register = useCallback((fields) => api('/auth/register', { method: 'POST', body: fields }), [])
+  const adoptUser = useCallback((u) => setUser(u), [])
 
   const logout = useCallback(async () => {
     try { await api('/auth/logout', { method: 'POST' }) } finally { setUser(null) }
@@ -46,7 +45,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, updatePreferences }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, login, register, adoptUser, logout, updatePreferences }}>{children}</AuthContext.Provider>
   )
 }
 

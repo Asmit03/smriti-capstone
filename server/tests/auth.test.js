@@ -115,3 +115,49 @@ test('a disabled account is signed out immediately', async () => {
   const again = await client()('POST', '/auth/login', { email: 'asha@example.test', password: 'password123' })
   assert.equal(again.status, 401)
 })
+
+test('register returns a one-time recovery code and never stores it in plain text', async () => {
+  const r = await client()('POST', '/auth/register', { ...good, email: 'rc@example.test' })
+  assert.match(r.body.recoveryCode, /^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/)
+  const stored = await User.findOne({ email: 'rc@example.test' }).select('+recoveryCodeHash')
+  assert.notEqual(stored.recoveryCodeHash, r.body.recoveryCode)
+  assert.equal(JSON.stringify((await client()('POST', '/auth/login', { email: 'rc@example.test', password: good.password })).body).includes('recoveryCode'), false)
+})
+
+test('forgot password: recovery code resets it once, rotates the code, and ends old sessions', async () => {
+  const email = 'reset@example.test'
+  const { body } = await client()('POST', '/auth/register', { ...good, email })
+
+  // wrong code and unknown email give the same generic error
+  const bad = await client()('POST', '/auth/reset-password', { email, recoveryCode: 'AAAA-BBBB-CCCC-DDDD', newPassword: 'brandnew123' })
+  const ghost = await client()('POST', '/auth/reset-password', { email: 'nobody@example.test', recoveryCode: body.recoveryCode, newPassword: 'brandnew123' })
+  assert.equal(bad.status, 400)
+  assert.deepEqual(bad.body, ghost.body)
+  assert.equal((await client()('POST', '/auth/login', { email, password: good.password })).status, 200) // password unchanged
+
+  // too-short new password is rejected and does not use up the code
+  assert.equal((await client()('POST', '/auth/reset-password', { email, recoveryCode: body.recoveryCode, newPassword: 'short' })).status, 400)
+
+  // lowercase / no dashes still works
+  const typed = body.recoveryCode.toLowerCase().replaceAll('-', '')
+  const ok = await client()('POST', '/auth/reset-password', { email, recoveryCode: typed, newPassword: 'brandnew123' })
+  assert.equal(ok.status, 200)
+  assert.notEqual(ok.body.recoveryCode, body.recoveryCode)
+
+  assert.equal((await client()('POST', '/auth/login', { email, password: good.password })).status, 401) // old password dead
+  assert.equal((await client()('POST', '/auth/login', { email, password: 'brandnew123' })).status, 200)
+  // the used code no longer works
+  assert.equal((await client()('POST', '/auth/reset-password', { email, recoveryCode: body.recoveryCode, newPassword: 'another12345' })).status, 400)
+  // the new code does
+  assert.equal((await client()('POST', '/auth/reset-password', { email, recoveryCode: ok.body.recoveryCode, newPassword: 'another12345' })).status, 200)
+})
+
+test('a password reset signs out sessions that were open before it', async () => {
+  const email = 'sessions@example.test'
+  const open = client()
+  const { body } = await open('POST', '/auth/register', { ...good, email })
+  assert.equal((await open('GET', '/me')).status, 200)
+  await new Promise((r) => setTimeout(r, 1100)) // JWT times have 1-second resolution
+  await client()('POST', '/auth/reset-password', { email, recoveryCode: body.recoveryCode, newPassword: 'brandnew123' })
+  assert.equal((await open('GET', '/me')).status, 401)
+})
