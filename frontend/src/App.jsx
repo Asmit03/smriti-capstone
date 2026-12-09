@@ -27,6 +27,8 @@ export default function App() {
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
+        {/* Public demo of a game: no sign-in, nothing saved. */}
+        <Route path="/try/:gameKey" element={<GamePage guest />} />
 
         {/* Patients with their own account, or a caregiver who picked a profile on "Who is playing?". */}
         <Route element={<RequireRole roles={['patient', 'caregiver']} />}>

@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
 import { Logo, Button, Card, Disclaimer, Footer } from '../../components/ui.jsx'
+import { playable } from '../games/registry.js'
 
 const games = [
-  { icon: '🃏', name: 'Picture Matching', text: 'Flip two large cards and find the pair.', tint: 'bg-sun-100' },
-  { icon: '🔍', name: 'Identify the Object', text: 'Pick the right name for a familiar picture.', tint: 'bg-sky-100' },
-  { icon: '🧩', name: 'Complete the Sequence', text: 'Choose what comes next in a simple pattern.', tint: 'bg-berry-100' },
+  { key: 'picture-matching', icon: '🃏', name: 'Picture Matching', text: 'Flip two large cards and find the pair.', tint: 'bg-sun-100' },
+  { key: 'identify-object', icon: '🔍', name: 'Identify the Object', text: 'Pick the right name for a familiar picture.', tint: 'bg-sky-100' },
+  { key: 'complete-sequence', icon: '🧩', name: 'Complete the Sequence', text: 'Choose what comes next in a simple pattern.', tint: 'bg-berry-100' },
 ]
 
 const steps = [
@@ -61,13 +62,23 @@ export default function LandingPage() {
           <h2 className="text-3xl font-bold">Three easy games to begin</h2>
           <p className="mt-2 text-ink-soft">No scores to beat. No clocks ticking. Just something pleasant to do.</p>
           <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {games.map((g) => (
-              <Card key={g.name}>
-                <div className={`mb-4 grid h-16 w-16 place-items-center rounded-2xl text-4xl ${g.tint}`}>{g.icon}</div>
-                <h3 className="text-xl font-bold">{g.name}</h3>
-                <p className="mt-1 text-ink-soft">{g.text}</p>
-              </Card>
-            ))}
+            {games.map((g) => {
+              const card = (
+                <Card className={playable[g.key] ? 'h-full transition hover:-translate-y-1 hover:shadow-lg' : 'h-full opacity-80'}>
+                  <div className={`mb-4 grid h-16 w-16 place-items-center rounded-2xl text-4xl ${g.tint}`}>{g.icon}</div>
+                  <h3 className="text-xl font-bold">{g.name}</h3>
+                  <p className="mt-1 text-ink-soft">{g.text}</p>
+                  <p className={`mt-4 text-base font-bold ${playable[g.key] ? 'text-brand-700' : 'text-ink-soft'}`}>
+                    {playable[g.key] ? 'Try it now, no sign-up →' : 'Coming soon'}
+                  </p>
+                </Card>
+              )
+              return playable[g.key] ? (
+                <Link key={g.key} to={`/try/${g.key}`} className="block" aria-label={`Try ${g.name} (demo, nothing is saved)`}>{card}</Link>
+              ) : (
+                <div key={g.key} aria-disabled="true">{card}</div>
+              )
+            })}
           </div>
         </div>
       </section>
