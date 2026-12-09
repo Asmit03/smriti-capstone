@@ -40,7 +40,7 @@ export default function LandingPage() {
             loss, and for the families who care for them.
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
-            <Button size="lg" to="/login?role=patient">Start playing</Button>
+            <Button size="lg" to="/who">Start playing</Button>
             <Button size="lg" variant="secondary" to="/login?role=caregiver">I'm a caregiver</Button>
           </div>
         </div>

@@ -3,6 +3,7 @@ import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
 import { config } from './config.js'
 import authRoutes from './routes/auth.js'
+import patientRoutes from './routes/patients.js'
 
 // Production: only CLIENT_ORIGIN. Development: also any localhost / 127.0.0.1 port, because Vite
 // moves to 5174, 5175... when 5173 is busy (for example when two people or two windows run it).
@@ -36,6 +37,7 @@ export function createApp() {
 
   app.get('/api/v1/health', (req, res) => res.json({ ok: true }))
   app.use('/api/v1', authRoutes)
+  app.use('/api/v1', patientRoutes)
 
   app.use((req, res) => res.status(404).json({ error: 'Not found' }))
   // eslint-disable-next-line no-unused-vars

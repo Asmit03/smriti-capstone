@@ -60,12 +60,15 @@ How it behaves: Google gives the browser a signed token; the server verifies it 
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /api/v1/auth/register` | Create caregiver or patient account (admins are never self-registered); records consent; returns the one-time recovery code |
+| `POST /api/v1/auth/register` | Create caregiver or patient account (admins are never self-registered; the website only offers caregiver); records consent; returns the one-time recovery code |
 | `POST /api/v1/auth/login` | Sign in (rate-limited, generic error on failure) |
 | `POST /api/v1/auth/logout` | End the session |
 | `POST /api/v1/auth/reset-password` | Forgot password: email + recovery code + new password; returns a new recovery code (stricter rate limit) |
 | `POST /api/v1/auth/google` | Sign in or sign up with a Google ID token (503 until `GOOGLE_CLIENT_ID` is set) |
 | `GET /api/v1/auth/providers` | Tells the client whether Google sign-in is set up |
+| `GET/POST /api/v1/patients` | Caregiver only: list / create patient profiles (name, picture, optional 4-digit PIN; max 20) |
+| `PATCH/DELETE /api/v1/patients/:id` | Caregiver only: edit (`pin: null` removes the PIN) / delete (only the creator). Another caregiver's profile answers 404 |
+| `POST /api/v1/patients/:id/verify-pin` | Check a profile's PIN for the shared-device screen (rate-limited, 10 tries per 15 min per client) |
 | `GET /api/v1/me` | Who am I (also used to restore the session on refresh) |
 | `PATCH /api/v1/me` | Update display name and preferences (sound, text size, contrast, motion) |
 

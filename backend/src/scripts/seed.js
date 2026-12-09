@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs'
 import { config } from '../config.js'
 import { connectDb, redactUri } from '../lib/db.js'
 import { User } from '../models/User.js'
+import { PatientProfile } from '../models/PatientProfile.js'
 import { generateRecoveryCode, hashRecoveryCode } from '../lib/recovery.js'
 
 const DEMO_PASSWORD = 'demo1234'
@@ -36,6 +37,12 @@ for (const u of demo) {
     { upsert: true },
   )
   console.log(`seeded ${u.role.padEnd(9)} ${u.email.padEnd(20)} recovery code: ${recoveryCode}`)
+}
+// One demo patient profile for the demo caregiver (created once, left alone afterwards).
+const cg = await User.findOne({ email: 'caregiver@demo.test' })
+if (!(await PatientProfile.exists({ createdBy: cg._id, displayName: 'Amma' }))) {
+  await PatientProfile.create({ displayName: 'Amma', avatar: '👵', caregivers: [cg._id], createdBy: cg._id })
+  console.log('seeded patient profile "Amma" for caregiver@demo.test (no PIN)')
 }
 console.log(`\nAll demo accounts use the password: ${DEMO_PASSWORD}`)
 await mongoose.disconnect()

@@ -1,10 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
+import { usePatients } from '../patients/PatientContext.jsx'
 import { games } from './gameCatalog.js'
 
 export default function GameChooserPage() {
   const { user, logout, updatePreferences } = useAuth()
+  const { active, select } = usePatients()
   const navigate = useNavigate()
   // Remembered per person on the server, so it is the same on any device.
   const sound = user.preferences.sound
@@ -15,9 +17,14 @@ export default function GameChooserPage() {
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
-        <Button variant="secondary" onClick={() => { navigate('/'); logout() }}>👋 Sign out</Button>
+        {/* Caregiver on a shared device: hand the screen back. Patient with an account: sign out. */}
+        {user.role === 'caregiver' ? (
+          <Button variant="secondary" onClick={() => { select(null); navigate('/who') }}>👋 Not me</Button>
+        ) : (
+          <Button variant="secondary" onClick={() => { navigate('/'); logout() }}>👋 Sign out</Button>
+        )}
         <div className="flex items-center gap-2 text-lg font-bold">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-sun-100" aria-hidden>🙂</span> Hello, {user.displayName.split(' ')[0]}
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-sun-100" aria-hidden>{active?.avatar || '🙂'}</span> Hello, {(active?.displayName || user.displayName).split(' ')[0]}
         </div>
         <Button variant="secondary" aria-pressed={sound} onClick={toggleSound}>{sound ? '🔊 Sound on' : '🔇 Sound off'}</Button>
       </header>
