@@ -53,6 +53,7 @@ Accounts and settings are stored in MongoDB, so they are remembered between visi
 | Done | Not done yet |
 |---|---|
 | Signup, login, logout | Email verification |
+| **Sign in with Google** (needs a free Google Cloud client ID, see [server/README.md](server/README.md#google-sign-in-optional)) | Facebook/other providers |
 | **Forgot password** via a one-time recovery code (no email needed) | Caregiver/admin-assisted reset for people who lost the code |
 | Session remembered for 7 days, survives refresh | Linking a caregiver to a patient, consent withdrawal |
 | Name and settings saved per user | Admin screens (user list, disable account) |

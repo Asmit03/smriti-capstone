@@ -5,7 +5,9 @@ export const ROLES = ['patient', 'caregiver', 'admin']
 const userSchema = new mongoose.Schema(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    passwordHash: { type: String, required: true, select: false },
+    // Absent for accounts that only use Google sign-in.
+    passwordHash: { type: String, select: false, required() { return !this.googleId } },
+    googleId: { type: String, unique: true, sparse: true },
     recoveryCodeHash: { type: String, select: false },
     // Sessions issued before this moment are rejected (set when the password is reset).
     passwordChangedAt: Date,

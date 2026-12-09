@@ -31,6 +31,12 @@ export function AuthProvider({ children }) {
   // Creates the account and returns { user, recoveryCode }. The caller shows the one-time recovery
   // code, then calls adoptUser(user) to enter the app (so the page isn't redirected away too early).
   const register = useCallback((fields) => api('/auth/register', { method: 'POST', body: fields }), [])
+  // Sign in (or sign up, when role + consentAccepted are given) with a Google ID token.
+  const googleSignIn = useCallback(async (credential, extra = {}) => {
+    const d = await api('/auth/google', { method: 'POST', body: { credential, ...extra } })
+    setUser(d.user)
+    return d.user
+  }, [])
   const adoptUser = useCallback((u) => setUser(u), [])
 
   const logout = useCallback(async () => {
@@ -45,7 +51,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, login, register, adoptUser, logout, updatePreferences }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, login, register, adoptUser, googleSignIn, logout, updatePreferences }}>{children}</AuthContext.Provider>
   )
 }
 

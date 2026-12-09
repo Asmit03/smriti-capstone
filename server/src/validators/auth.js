@@ -18,6 +18,13 @@ export const resetPasswordSchema = z.object({
   newPassword: password,
 })
 
+export const googleSchema = z.object({
+  credential: z.string().min(20).max(4096),
+  // Only needed the first time, when an account is being created.
+  role: z.enum(['patient', 'caregiver']).optional(),
+  consentAccepted: z.boolean().optional(),
+})
+
 export const loginSchema = z.object({
   email,
   password: z.string().min(1).max(128),
