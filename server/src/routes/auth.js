@@ -4,7 +4,9 @@ import rateLimit from 'express-rate-limit'
 import { User } from '../models/User.js'
 import { audit } from '../models/AuditLog.js'
 import { requireAuth, setSessionCookie, clearSessionCookie } from '../middleware/auth.js'
-import { parse, registerSchema, loginSchema, resetPasswordSchema, updateMeSchema } from '../validators/auth.js'
+import { parse, registerSchema, loginSchema, resetPasswordSchema, googleSchema, updateMeSchema } from '../validators/auth.js'
+import { config } from '../config.js'
+import { googleAuth } from '../lib/google.js'
 import { generateRecoveryCode, hashRecoveryCode, checkRecoveryCode } from '../lib/recovery.js'
 
 const router = Router()
@@ -94,6 +96,65 @@ router.post('/auth/reset-password', resetLimiter, async (req, res) => {
   await audit(req, { actorId: user._id, action: 'auth.password_reset', outcome: 'success' })
   clearSessionCookie(res)
   res.json({ recoveryCode: newRecoveryCode })
+})
+
+// Tells the browser whether Google sign-in is set up (the client ID is public by design).
+router.get('/auth/providers', (req, res) => {
+  res.json({ google: config.googleClientId || null })
+})
+
+router.post('/auth/google', authLimiter, async (req, res) => {
+  if (!config.googleClientId) return res.status(503).json({ error: 'Google sign-in is not set up yet' })
+  const data = parse(googleSchema, req.body, res)
+  if (!data) return
+
+  let g
+  try {
+    g = await googleAuth.verify(data.credential)
+  } catch {
+    await audit(req, { action: 'auth.google', outcome: 'failure', detail: 'invalid token' })
+    return res.status(401).json({ error: 'Google sign-in did not work. Please try again.' })
+  }
+  if (!g.emailVerified || !g.email) {
+    return res.status(401).json({ error: 'Your Google email address is not verified' })
+  }
+  const email = g.email.toLowerCase()
+
+  let user = (await User.findOne({ googleId: g.sub })) || (await User.findOne({ email }))
+  if (user) {
+    if (user.status !== 'active') return res.status(401).json({ error: 'Email or password is not correct' })
+    // Google has verified this email, so attach it to the existing account. Email is not verified at
+    // normal signup, so someone else could have registered it first with a password they know.
+    // Linking therefore removes that password and recovery code and signs out older sessions.
+    if (!user.googleId) {
+      user.googleId = g.sub
+      user.set('passwordHash', undefined)
+      user.set('recoveryCodeHash', undefined)
+      user.passwordChangedAt = new Date()
+      await user.save()
+    }
+    await audit(req, { actorId: user._id, action: 'auth.google', outcome: 'success' })
+    setSessionCookie(res, user)
+    return res.json({ user: user.toPublic() })
+  }
+
+  // New person: we need to know their role and that they accepted the terms.
+  if (!data.role) {
+    return res.status(404).json({ error: 'No account found for this Google email. Please sign up first.', code: 'no_account' })
+  }
+  if (data.consentAccepted !== true) {
+    return res.status(400).json({ error: 'Please accept the terms to continue', field: 'consentAccepted' })
+  }
+  user = await User.create({
+    email,
+    googleId: g.sub,
+    displayName: (g.name || email.split('@')[0]).slice(0, 80),
+    role: data.role,
+    consent: { acceptedAt: new Date(), textVersion: CONSENT_TEXT_VERSION },
+  })
+  await audit(req, { actorId: user._id, action: 'auth.google_register', outcome: 'success' })
+  setSessionCookie(res, user)
+  res.status(201).json({ user: user.toPublic() })
 })
 
 router.post('/auth/logout', (req, res) => {

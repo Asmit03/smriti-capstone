@@ -3,9 +3,10 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Logo, Button, Disclaimer } from '../../components/ui.jsx'
 import { useAuth, ROLE_HOME } from './AuthContext.jsx'
 import { Field, FormError } from './FormParts.jsx'
+import GoogleButton from './GoogleButton.jsx'
 
 export default function LoginPage() {
-  const { user, login } = useAuth()
+  const { user, login, googleSignIn } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -25,6 +26,16 @@ export default function LoginPage() {
     } catch (err) {
       setError(err.message)
       setBusy(false)
+    }
+  }
+
+  const onGoogle = async (credential) => {
+    setError('')
+    try {
+      const u = await googleSignIn(credential)
+      navigate(ROLE_HOME[u.role], { replace: true })
+    } catch (err) {
+      setError(err.message)
     }
   }
 
@@ -52,6 +63,8 @@ export default function LoginPage() {
             <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</Button>
             <p className="text-center"><Link to="/forgot-password" className="font-bold text-brand-700 underline">Forgot your password?</Link></p>
           </form>
+
+          <GoogleButton onCredential={onGoogle} text="signin_with" />
 
           <p className="mt-4 text-center text-base text-ink-soft">
             New here? <Link to="/signup" className="font-bold text-brand-700 underline">Create an account</Link>

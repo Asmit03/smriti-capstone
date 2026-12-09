@@ -4,6 +4,7 @@ import { Logo, Button, Disclaimer } from '../../components/ui.jsx'
 import { useAuth, ROLE_HOME } from './AuthContext.jsx'
 import { Field, FormError } from './FormParts.jsx'
 import RecoveryCodeNotice from './RecoveryCodeNotice.jsx'
+import GoogleButton from './GoogleButton.jsx'
 
 // Admins are not self-registered (SRS: admin accounts are managed by the team).
 const roles = [
@@ -13,7 +14,7 @@ const roles = [
 
 export default function SignupPage() {
   const [params] = useSearchParams()
-  const { user, register, adoptUser } = useAuth()
+  const { user, register, adoptUser, googleSignIn } = useAuth()
   const navigate = useNavigate()
   const [role, setRole] = useState(params.get('role') === 'patient' ? 'patient' : 'caregiver')
   const [form, setForm] = useState({ displayName: '', email: '', password: '', consentAccepted: false })
@@ -24,6 +25,20 @@ export default function SignupPage() {
   if (user && !created) return <Navigate to={ROLE_HOME[user.role]} replace />
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+
+  // Google replaces the name/email/password fields, but the role and the terms still apply.
+  const onGoogle = async (credential) => {
+    setError({ message: '', field: '' })
+    if (!form.consentAccepted) {
+      return setError({ message: 'Please tick the box to accept the terms, then try Google again.', field: 'consentAccepted' })
+    }
+    try {
+      const u = await googleSignIn(credential, { role, consentAccepted: true })
+      navigate(ROLE_HOME[u.role], { replace: true })
+    } catch (err) {
+      setError({ message: err.message, field: err.field })
+    }
+  }
 
   const onSubmit = async (e) => {
     e.preventDefault()
@@ -92,6 +107,8 @@ export default function SignupPage() {
             </label>
             <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? 'Creating account...' : 'Create account'}</Button>
           </form>
+
+          <GoogleButton onCredential={onGoogle} text="signup_with" />
 
           <p className="mt-4 text-center text-base text-ink-soft">
             Already have an account? <Link to="/login" className="font-bold text-brand-700 underline">Sign in</Link>

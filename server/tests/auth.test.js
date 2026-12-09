@@ -1,10 +1,10 @@
-// Needs MongoDB running (docker compose up -d). Uses its own database, `smriti_test`.
-process.env.MONGO_URI = 'mongodb://127.0.0.1:27017/smriti_test'
-
+// Needs MongoDB running (docker compose up -d). Uses its own database, `smriti_test_auth` (never the dev database).
+import './helpers/env-auth.js'
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import mongoose from 'mongoose'
 import { config } from '../src/config.js'
+import { connectAndWipeTestDb } from './helpers/safe-db.js'
 import { createApp } from '../src/app.js'
 import { User } from '../src/models/User.js'
 
@@ -29,8 +29,7 @@ function client() {
 const good = { displayName: 'Asha', email: 'Asha@Example.test', password: 'password123', role: 'caregiver', consentAccepted: true }
 
 before(async () => {
-  await mongoose.connect(config.mongoUri)
-  await mongoose.connection.dropDatabase()
+  await connectAndWipeTestDb()
   await User.init()
   server = createApp().listen(0)
   base = `http://127.0.0.1:${server.address().port}/api/v1`
