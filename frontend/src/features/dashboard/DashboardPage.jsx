@@ -1,21 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Card, Button } from '../../components/ui.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { usePatients } from '../patients/PatientContext.jsx'
+import { api } from '../../lib/api.js'
 import CaregiverShell from './CaregiverShell.jsx'
 
-// Sample data only. Replace with API data later (see docs/system-design.md, GET /patients/:id/dashboard).
-const stats = [
-  { label: 'Activities this week', value: '9', note: '+2 from last week', tint: 'bg-brand-100' },
-  { label: 'Completed', value: '7 of 9', note: 'Finished to the end', tint: 'bg-sun-100' },
-  { label: 'Average time', value: '4 min', note: 'Per activity', tint: 'bg-sky-100' },
-  { label: 'Reminders done', value: '12 of 14', note: 'Marked as done', tint: 'bg-berry-100' },
-]
+// Reminders and memory prompts below are still sample data (those modules are not built yet).
+// The summary numbers and the weekly chart come from the games the patient actually played.
+const tints = ['bg-brand-100', 'bg-sun-100', 'bg-sky-100', 'bg-berry-100']
 
-const week = [
-  { d: 'Mon', v: 2 }, { d: 'Tue', v: 1 }, { d: 'Wed', v: 3 }, { d: 'Thu', v: 0 },
-  { d: 'Fri', v: 2 }, { d: 'Sat', v: 1 }, { d: 'Sun', v: 0 },
-]
+function buildStats(summary) {
+  const diff = summary.thisWeek - summary.lastWeek
+  return [
+    { label: 'Activities this week', value: String(summary.thisWeek), note: summary.lastWeek ? `${diff >= 0 ? '+' : ''}${diff} from last week` : 'Played in the last 7 days' },
+    { label: 'Finished to the end', value: `${summary.completed} of ${summary.thisWeek}`, note: 'Stopping early is perfectly fine' },
+    { label: 'Average time', value: !summary.thisWeek ? '-' : summary.averageSeconds < 60 ? 'Under a minute' : `${Math.round(summary.averageSeconds / 60)} min`, note: 'Per activity' },
+    { label: 'Reminders done', value: '12 of 14', note: 'Sample data', sample: true },
+  ]
+}
 
 const reminders = [
   { time: '8:00 AM', title: 'Have a glass of water', state: 'Done' },
@@ -34,6 +36,19 @@ export default function DashboardPage() {
   const { patients } = usePatients()
   const [viewId, setViewId] = useState('')
   const viewing = patients?.find((p) => p.id === viewId) || patients?.[0]
+  const [summary, setSummary] = useState(null)
+
+  useEffect(() => {
+    setSummary(null)
+    if (!viewing) return
+    let cancelled = false
+    api(`/patients/${viewing.id}/summary?tz=${new Date().getTimezoneOffset()}`)
+      .then((d) => !cancelled && setSummary(d.summary))
+      .catch(() => !cancelled && setSummary(null))
+    return () => { cancelled = true }
+  }, [viewing?.id])
+  const stats = summary ? buildStats(summary) : []
+  const maxDay = summary ? Math.max(1, ...summary.days.map((d) => d.count)) : 1
   return (
     <CaregiverShell>
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -65,32 +80,39 @@ export default function DashboardPage() {
         </div>
 
         <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Summary">
-          {stats.map((s) => (
+          {!viewing && patients && (
+            <Card className="sm:col-span-2 xl:col-span-4"><p className="text-lg">Add a patient to see their activity here.</p></Card>
+          )}
+          {viewing && !summary && <Card className="sm:col-span-2 xl:col-span-4"><p className="text-ink-soft">Loading...</p></Card>}
+          {stats.map((s, i) => (
             <Card key={s.label}>
-              <div className={`mb-3 h-2 w-12 rounded-full ${s.tint}`} />
+              <div className={`mb-3 h-2 w-12 rounded-full ${tints[i]}`} />
               <div className="text-sm font-bold text-ink-soft">{s.label}</div>
               <div className="mt-1 font-display text-3xl font-bold">{s.value}</div>
               <div className="text-sm text-ink-soft">{s.note}</div>
             </Card>
           ))}
         </section>
+        {summary && summary.thisWeek === 0 && (
+          <p className="mt-4 rounded-2xl bg-sky-100 px-5 py-3 text-ink-soft">No activities in the last 7 days yet. A short game is always available from "Hand over to patient".</p>
+        )}
 
         <div className="mt-6 grid gap-6 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <h2 className="text-xl font-bold">Activities this week</h2>
             <p className="text-sm text-ink-soft">Number of activities played each day</p>
             <div className="mt-6 flex h-48 items-end gap-3">
-              {week.map((w) => (
-                <div key={w.d} className="flex h-full flex-1 flex-col items-center gap-2">
+              {(summary?.days || []).map((d) => (
+                <div key={d.date} className="flex h-full flex-1 flex-col items-center gap-2">
                   <div className="flex w-full flex-1 items-end">
                     <div
-                      className={`w-full rounded-t-xl ${w.v ? 'bg-brand-500' : 'bg-sand'}`}
-                      style={{ height: `${Math.max(w.v, 0.15) * 33}%` }}
+                      className={`w-full rounded-t-xl ${d.count ? 'bg-brand-500' : 'bg-sand'}`}
+                      style={{ height: `${Math.max(d.count / maxDay, 0.06) * 100}%` }}
                       role="img"
-                      aria-label={`${w.d}: ${w.v} activities`}
+                      aria-label={`${d.label}: ${d.count} activities`}
                     />
                   </div>
-                  <span className="text-sm font-bold text-ink-soft">{w.d}</span>
+                  <span className="text-sm font-bold text-ink-soft">{d.label}</span>
                 </div>
               ))}
             </div>
@@ -101,14 +123,14 @@ export default function DashboardPage() {
             <p className="mt-3 text-ink-soft">“A short activity is available whenever they feel like it.”</p>
             <div className="mt-4 flex items-center gap-3 rounded-2xl bg-brand-50 p-4">
               <span className="text-3xl" aria-hidden>🃏</span>
-              <div><div className="font-bold">Picture Matching</div><div className="text-sm text-ink-soft">Same level as last time</div></div>
+              <div><div className="font-bold">Picture Matching</div><div className="text-sm text-ink-soft">A gentle one to start with</div></div>
             </div>
             <p className="mt-3 text-xs text-ink-soft">Based on recent activity only. Not a health assessment.</p>
           </Card>
 
           <Card className="xl:col-span-2">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold">Today's reminders</h2>
+              <h2 className="text-xl font-bold">Today's reminders <span className="ml-2 rounded-full bg-sand px-2 py-0.5 text-xs font-bold text-ink-soft">Sample</span></h2>
               <Button variant="secondary" className="!min-h-10 !px-4 text-sm">+ Add reminder</Button>
             </div>
             <ul className="mt-4 divide-y divide-sand">
@@ -126,7 +148,7 @@ export default function DashboardPage() {
 
           <Card>
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold">Memory prompts</h2>
+              <h2 className="text-xl font-bold">Memory prompts <span className="ml-2 rounded-full bg-sand px-2 py-0.5 text-xs font-bold text-ink-soft">Sample</span></h2>
             </div>
             <ul className="mt-4 space-y-3">
               {memories.map((m) => (

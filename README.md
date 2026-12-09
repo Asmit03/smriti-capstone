@@ -36,6 +36,12 @@ Open the address Vite prints. Sign in with a demo account (password `demo1234`) 
 | `patient@demo.test` | `/play` (game chooser). A patient with their own account, optional |
 | `admin@demo.test` | `/admin` (placeholder) |
 
+### Games
+
+**Picture Matching** is playable (three levels: 3, 4 or 6 pairs). It is calm by design: no timer, no "wrong" messages, a hint button, and "Stop for now" at any time. Each finished or stopped game is saved to the patient profile that was playing, and the caregiver dashboard shows real numbers from it (activities this week, finished, average time, per-day chart). Reminders and memory prompts on the dashboard are still sample data.
+
+To add the next game (Identify the Object, Complete the Sequence): build a component that takes `{ level, onEnd(outcome, metrics) }`, register it in `frontend/src/features/games/registry.js`, and add its key to `GAME_KEYS` in `backend/src/models/GameSession.js`. The start screen, result saving and finish screen come from the shared `GamePage`. Game rules live in plain files (`logic.js`) with tests: `cd frontend && npm test`.
+
 ### Patients do not sign up
 
 A **caregiver** signs up (`/signup`), then adds a **profile** for each person they care for under *Patients* (`/caregiver/patients`): name, picture and an optional 4-digit PIN. The patient needs no email or password. On a shared tablet the caregiver taps **Hand over to patient** (`/who`); the patient taps their own picture (and enters their PIN, if set) and lands on the game chooser. **Not me** hands the screen back. A caregiver can have many profiles; the data model already allows a profile to be shared by several caregivers (the invite flow is not built yet).

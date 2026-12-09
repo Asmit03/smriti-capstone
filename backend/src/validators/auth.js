@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { AVATARS } from '../models/PatientProfile.js'
+import { GAME_KEYS } from '../models/GameSession.js'
 
 const email = z.string().trim().toLowerCase().email().max(254)
 const password = z.string().min(8, 'Password must be at least 8 characters').max(128)
@@ -72,6 +73,30 @@ export const updatePatientSchema = z
   })
   .partial()
   .strict()
+
+export const createGameSessionSchema = z
+  .object({
+    clientEventId: z.string().min(8).max(64),
+    gameKey: z.enum(GAME_KEYS),
+    level: z.number().int().min(1).max(3),
+    startedAt: z.coerce.date(),
+    endedAt: z.coerce.date(),
+    outcome: z.enum(['completed', 'stopped']),
+    metrics: z
+      .object({
+        attempts: z.number().int().min(0).max(500),
+        correct: z.number().int().min(0).max(50),
+        total: z.number().int().min(1).max(50),
+        hintsUsed: z.number().int().min(0).max(100).default(0),
+        skips: z.number().int().min(0).max(100).default(0),
+        durationSeconds: z.number().min(0).max(7200),
+      })
+      .strict(),
+  })
+  .strict()
+  .refine((s) => s.endedAt >= s.startedAt, { message: 'The end time is before the start time', path: ['endedAt'] })
+  .refine((s) => s.metrics.correct <= s.metrics.total, { message: 'More matches than pairs', path: ['metrics'] })
+  .refine((s) => s.endedAt.getTime() <= Date.now() + 5 * 60 * 1000, { message: 'The end time is in the future', path: ['endedAt'] })
 
 export const verifyPinSchema = z.object({ pin: z.string().min(1).max(10) }).strict()
 

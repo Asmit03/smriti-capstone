@@ -1,0 +1,125 @@
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { Button } from '../../components/ui.jsx'
+import { api } from '../../lib/api.js'
+import PlaceholderPage from '../misc/PlaceholderPage.jsx'
+import { usePatients } from '../patients/PatientContext.jsx'
+import { games } from './gameCatalog.js'
+import { playable } from './registry.js'
+
+// The same frame for every game: start screen -> the game -> finish screen. It also saves the result
+// to the profile that is playing (when a caregiver picked one on "Who is playing?").
+export default function GamePage() {
+  const { gameKey } = useParams()
+  const { active } = usePatients()
+  const entry = playable[gameKey]
+  const info = games.find((g) => g.key === gameKey)
+  const [phase, setPhase] = useState('intro') // intro | playing | done
+  const [level, setLevel] = useState(1)
+  const [run, setRun] = useState(0)
+  const [result, setResult] = useState(null)
+  const [saveState, setSaveState] = useState('') // '' | saved | failed
+
+  if (!entry || !info) {
+    return <PlaceholderPage title="This game is coming soon" text="We are still building it. Please pick another for now." />
+  }
+  const { Component } = entry
+
+  const start = () => {
+    setResult(null)
+    setSaveState('')
+    setRun((r) => r + 1)
+    setPhase('playing')
+  }
+
+  const save = async (body) => {
+    if (!active) return // a patient with their own account has no profile to save into yet
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        await api(`/patients/${active.id}/game-sessions`, { method: 'POST', body })
+        return setSaveState('saved')
+      } catch {
+        // the same clientEventId makes a retry safe: it can never be stored twice
+      }
+    }
+    setSaveState('failed')
+  }
+
+  const onEnd = (outcome, metrics) => {
+    const endedAt = new Date()
+    const body = {
+      clientEventId: crypto.randomUUID(),
+      gameKey,
+      level,
+      startedAt: new Date(endedAt.getTime() - metrics.durationSeconds * 1000).toISOString(),
+      endedAt: endedAt.toISOString(),
+      outcome,
+      metrics,
+    }
+    setResult({ outcome, metrics })
+    setPhase('done')
+    save(body)
+  }
+
+  return (
+    <div className="min-h-screen">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
+        <Button variant="secondary" to="/play">← All games</Button>
+        <div className="flex items-center gap-2 text-lg font-bold">
+          <span className="text-3xl" aria-hidden>{info.icon}</span> {info.name}
+        </div>
+        <span className="w-28 text-right text-lg" aria-hidden>{active?.avatar}</span>
+      </header>
+
+      <main className="mx-auto max-w-4xl px-6 pb-16">
+        {phase === 'intro' && (
+          <div className="text-center">
+            <h1 className="text-4xl font-bold">{info.name}</h1>
+            <p className="mx-auto mt-3 max-w-xl text-xl text-ink-soft">{entry.intro} There is no hurry, and you can stop whenever you like.</p>
+            <div className="mt-8" role="radiogroup" aria-label="How many pictures?">
+              <p className="mb-3 text-lg font-bold">How many pictures today?</p>
+              <div className="flex flex-wrap justify-center gap-4">
+                {entry.levels.map((l) => (
+                  <button
+                    key={l.level}
+                    type="button"
+                    role="radio"
+                    aria-checked={level === l.level}
+                    onClick={() => setLevel(l.level)}
+                    className={`min-w-40 rounded-3xl border-2 px-6 py-5 text-center ${level === l.level ? 'border-brand-600 bg-brand-50' : 'border-sand bg-white'}`}
+                  >
+                    <div className="text-2xl font-bold">{l.name}</div>
+                    <div className="text-base text-ink-soft">{l.hint}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Button size="lg" className="mt-10" onClick={start}>Start playing</Button>
+          </div>
+        )}
+
+        {phase === 'playing' && <Component key={run} level={level} onEnd={onEnd} />}
+
+        {phase === 'done' && result && (
+          <div className="mx-auto max-w-xl rounded-card bg-white p-10 text-center shadow-sm ring-1 ring-sand">
+            <div className="text-7xl" aria-hidden>{result.outcome === 'completed' ? '🌟' : '🌼'}</div>
+            <h1 className="mt-4 text-4xl font-bold">{result.outcome === 'completed' ? 'Well done!' : 'Thank you for playing'}</h1>
+            <p className="mt-3 text-xl text-ink-soft">
+              {result.outcome === 'completed'
+                ? `You found all ${result.metrics.total} pairs.`
+                : `You found ${result.metrics.correct} of ${result.metrics.total} pairs. You can come back any time.`}
+            </p>
+            {saveState === 'failed' && (
+              <p role="status" className="mt-4 rounded-2xl bg-sun-100 px-4 py-3 text-base">We could not save this one, but it does not matter. You did great.</p>
+            )}
+            <div className="mt-8 flex flex-wrap justify-center gap-4">
+              <Button size="lg" onClick={start}>Play again</Button>
+              <Button size="lg" variant="secondary" to="/play">Choose another game</Button>
+            </div>
+            {!active && <p className="mt-6 text-sm text-ink-soft">Your results are not saved on this screen yet.</p>}
+          </div>
+        )}
+      </main>
+    </div>
+  )
+}

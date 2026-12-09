@@ -5,7 +5,9 @@ import rateLimit from 'express-rate-limit'
 import { PatientProfile } from '../models/PatientProfile.js'
 import { audit } from '../models/AuditLog.js'
 import { requireAuth, requireRole, requireVerified } from '../middleware/auth.js'
-import { parse, createPatientSchema, updatePatientSchema, verifyPinSchema } from '../validators/auth.js'
+import { parse, createPatientSchema, updatePatientSchema, verifyPinSchema, createGameSessionSchema } from '../validators/auth.js'
+import { GameSession } from '../models/GameSession.js'
+import { buildSummary } from '../lib/summary.js'
 
 const router = Router()
 router.use('/patients', requireAuth, requireRole('caregiver'), requireVerified)
@@ -76,6 +78,7 @@ router.delete('/patients/:id', async (req, res) => {
   if (!profile.createdBy.equals(req.user._id)) {
     return res.status(403).json({ error: 'Only the caregiver who created this profile can delete it' })
   }
+  await GameSession.deleteMany({ patientId: profile._id }) // their play history goes with the profile
   await profile.deleteOne()
   await audit(req, { actorId: req.user._id, action: 'patient.delete', outcome: 'success', detail: profile._id.toString() })
   res.status(204).end()
@@ -92,6 +95,41 @@ router.post('/patients/:id/verify-pin', pinLimiter, async (req, res) => {
     return res.status(401).json({ error: 'That PIN is not correct', field: 'pin' })
   }
   res.json({ ok: true })
+})
+
+// Saves one finished game. Safe to send twice: the same clientEventId returns the stored session
+// instead of creating a second one.
+router.post('/patients/:id/game-sessions', async (req, res) => {
+  const profile = await loadMine(req, res)
+  if (!profile) return
+  const data = parse(createGameSessionSchema, req.body, res)
+  if (!data) return
+
+  const existing = await GameSession.findOne({ clientEventId: data.clientEventId })
+  if (existing) {
+    return existing.patientId.equals(profile._id)
+      ? res.status(200).json({ saved: true, duplicate: true })
+      : res.status(409).json({ error: 'That session id is already used' })
+  }
+
+  const { metrics } = data
+  await GameSession.create({
+    ...data,
+    patientId: profile._id,
+    recordedBy: req.user._id,
+    metrics: { ...metrics, accuracy: metrics.attempts ? Math.min(1, metrics.correct / metrics.attempts) : 0 },
+  })
+  res.status(201).json({ saved: true })
+})
+
+// Last 7 days of participation for the dashboard. `tz` is the browser's Date.getTimezoneOffset().
+router.get('/patients/:id/summary', async (req, res) => {
+  const profile = await loadMine(req, res)
+  if (!profile) return
+  const tz = Number.isFinite(Number(req.query.tz)) ? Math.max(-840, Math.min(840, Number(req.query.tz))) : 0
+  const since = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000)
+  const sessions = await GameSession.find({ patientId: profile._id, endedAt: { $gte: since } }).select('endedAt outcome metrics.durationSeconds')
+  res.json({ summary: buildSummary(sessions, new Date(), tz) })
 })
 
 export default router
