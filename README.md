@@ -40,6 +40,23 @@ Open http://localhost:5173. Sign in with a demo account (password `demo1234`) or
 
 Accounts and settings are stored in MongoDB, so they are remembered between visits and devices. Unbuilt screens show a friendly `PlaceholderPage`; replace it in `client/src/App.jsx` when your module is ready. More detail in [server/README.md](server/README.md).
 
+## Where is the data stored?
+
+- Accounts and settings live in a **MongoDB database named `smriti`, running in a Docker container on your own computer**. There is no cloud account and no cost.
+- The files are kept in a Docker volume (named like `<folder>_smriti-mongo-data`), so data survives restarts and `docker compose down`. It is deleted only by `docker compose down -v` or by removing the volume in Docker Desktop.
+- **Every teammate has their own separate database.** An account created on one laptop does not exist on another. Run `npm run seed` to get the same demo accounts everywhere.
+- Capacity is limited only by disk space. A local MongoDB handles millions of user records, far beyond what a demo needs.
+- Use sample data only. Before any real pilot, the team needs an approved hosting, backup and retention plan (see `docs/SRS.md`, section 9).
+
+## What login does and does not do yet
+
+| Done | Not done yet |
+|---|---|
+| Signup, login, logout | **Forgot / reset password** (needs a safe way to deliver a reset link; the baseline has no email service) |
+| Session remembered for 7 days, survives refresh | Linking a caregiver to a patient, consent withdrawal |
+| Name and settings saved per user | Admin screens (user list, disable account) |
+| Roles enforced by the API; login attempts rate-limited | Email verification |
+
 ## Repo layout
 
 | Path | What lives there |
