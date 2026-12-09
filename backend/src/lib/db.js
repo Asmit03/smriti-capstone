@@ -7,6 +7,7 @@ export function redactUri(uri) {
     const u = new URL(uri)
     u.username = ''
     u.password = ''
+    u.search = '' // options can carry secrets or junk; host and database name are enough to debug
     return u.toString()
   } catch {
     return '(invalid connection string)'
