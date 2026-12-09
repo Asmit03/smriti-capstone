@@ -4,11 +4,11 @@ import mongoose from 'mongoose'
 import rateLimit from 'express-rate-limit'
 import { PatientProfile } from '../models/PatientProfile.js'
 import { audit } from '../models/AuditLog.js'
-import { requireAuth, requireRole } from '../middleware/auth.js'
+import { requireAuth, requireRole, requireVerified } from '../middleware/auth.js'
 import { parse, createPatientSchema, updatePatientSchema, verifyPinSchema } from '../validators/auth.js'
 
 const router = Router()
-router.use('/patients', requireAuth, requireRole('caregiver'))
+router.use('/patients', requireAuth, requireRole('caregiver'), requireVerified)
 
 // A 4-digit PIN has only 10,000 combinations, so guessing is limited per client.
 const pinLimiter = rateLimit({

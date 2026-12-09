@@ -14,6 +14,15 @@ export const config = {
   // From Google Cloud Console (see server/README.md). Not a secret, but sign-in stays off until it is set.
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  // Outgoing email (verification codes). Without SMTP_HOST, development prints the email to the backend
+  // console instead of sending it; production refuses to run without it. See backend/README.md.
+  smtp: {
+    host: process.env.SMTP_HOST || '',
+    port: Number(process.env.SMTP_PORT) || 587,
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+    from: process.env.MAIL_FROM || process.env.SMTP_USER || 'Smriti <no-reply@smriti.invalid>',
+  },
   cookieName: 'smriti_session',
   sessionDays: 7,
 }

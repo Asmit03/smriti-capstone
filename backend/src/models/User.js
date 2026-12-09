@@ -11,6 +11,13 @@ const userSchema = new mongoose.Schema(
     recoveryCodeHash: { type: String, select: false },
     // Sessions issued before this moment are rejected (set when the password is reset).
     passwordChangedAt: Date,
+    // Defaults to true so accounts created before verification existed (and the demo accounts) keep working.
+    // Normal signup sets it to false explicitly; Google sign-in sets it to true (Google verified the email).
+    emailVerified: { type: Boolean, default: true },
+    emailVerifyHash: { type: String, select: false },
+    emailVerifyExpires: Date,
+    emailVerifyAttempts: { type: Number, default: 0 },
+    emailVerifySentAt: Date,
     role: { type: String, enum: ROLES, required: true },
     displayName: { type: String, required: true, trim: true, maxlength: 80 },
     status: { type: String, enum: ['active', 'disabled'], default: 'active' },
@@ -37,6 +44,7 @@ userSchema.methods.toPublic = function () {
     id: this._id.toString(),
     email: this.email,
     role: this.role,
+    emailVerified: this.emailVerified,
     displayName: this.displayName,
     preferences: this.preferences,
     createdAt: this.createdAt,

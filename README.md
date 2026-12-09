@@ -55,13 +55,14 @@ Accounts and settings are stored in the shared database, so they are remembered 
 
 | Done | Not done yet |
 |---|---|
-| Signup, login, logout | Email verification |
+| Signup, login, logout | Reset a forgotten password by email link (recovery code works today) |
 | **Sign in with Google** (needs a free Google Cloud client ID, see [backend/README.md](backend/README.md#google-sign-in-optional)) | Facebook/other providers |
 | **Forgot password** via a one-time recovery code (no email needed) | Caregiver/admin-assisted reset for people who lost the code |
 | Session remembered for 7 days, survives refresh | Inviting a second caregiver to a profile, consent withdrawal |
 | **Patient profiles** created by caregivers, optional PIN | Linking a profile to its own patient account |
 | Name and settings saved per user | Admin screens (user list, disable account) |
-| Roles enforced by the API; login attempts rate-limited | Email verification |
+| Roles enforced by the API; login attempts rate-limited | Changing the email address of an account |
+| **Email verification** with a 6-digit code (see [backend/README.md](backend/README.md#email-verification-sending-real-email)) | A real mail account is needed to send email; until then the code prints in the backend console |
 
 ### Forgot password (recovery code)
 

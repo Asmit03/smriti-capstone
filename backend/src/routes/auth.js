@@ -4,7 +4,8 @@ import rateLimit from 'express-rate-limit'
 import { User } from '../models/User.js'
 import { audit } from '../models/AuditLog.js'
 import { requireAuth, setSessionCookie, clearSessionCookie } from '../middleware/auth.js'
-import { parse, registerSchema, loginSchema, resetPasswordSchema, googleSchema, updateMeSchema } from '../validators/auth.js'
+import { parse, registerSchema, loginSchema, resetPasswordSchema, googleSchema, updateMeSchema, verifyEmailSchema } from '../validators/auth.js'
+import { issueVerification, MAX_ATTEMPTS, RESEND_SECONDS } from '../lib/verification.js'
 import { config } from '../config.js'
 import { googleAuth } from '../lib/google.js'
 import { generateRecoveryCode, hashRecoveryCode, checkRecoveryCode } from '../lib/recovery.js'
@@ -46,13 +47,63 @@ router.post('/auth/register', authLimiter, async (req, res) => {
     email: data.email,
     displayName: data.displayName,
     role: data.role,
+    emailVerified: false,
     passwordHash: await bcrypt.hash(data.password, 12),
     consent: { acceptedAt: new Date(), textVersion: CONSENT_TEXT_VERSION },
   })
   await audit(req, { actorId: user._id, action: 'auth.register', outcome: 'success' })
   setSessionCookie(res, user)
+  // If email is down the account still exists; the person can ask for a new code on the verify page.
+  try {
+    await issueVerification(user)
+  } catch (err) {
+    console.error('could not send verification email:', err.message)
+  }
   // The recovery code is shown to the person once and only its hash is kept.
   res.status(201).json({ user: user.toPublic(), recoveryCode })
+})
+
+// Confirms the 6-digit code that was emailed. Wrong guesses are counted, and after MAX_ATTEMPTS
+// the code is dead and a new one must be requested, so a 6-digit code can't be brute-forced.
+router.post('/auth/verify-email', requireAuth, authLimiter, async (req, res) => {
+  const data = parse(verifyEmailSchema, req.body, res)
+  if (!data) return
+  const user = await User.findById(req.user._id).select('+emailVerifyHash')
+  if (user.emailVerified) return res.json({ user: user.toPublic() })
+
+  const usable = user.emailVerifyHash && user.emailVerifyExpires > new Date() && user.emailVerifyAttempts < MAX_ATTEMPTS
+  if (!usable) {
+    return res.status(400).json({ error: 'That code has expired. Please ask for a new one.', code: 'code_expired' })
+  }
+  if (!(await bcrypt.compare(data.code, user.emailVerifyHash))) {
+    user.emailVerifyAttempts += 1
+    await user.save()
+    await audit(req, { actorId: user._id, action: 'auth.verify_email', outcome: 'failure' })
+    return res.status(400).json({ error: 'That code is not correct', field: 'code' })
+  }
+  user.emailVerified = true
+  user.set('emailVerifyHash', undefined)
+  user.set('emailVerifyExpires', undefined)
+  user.emailVerifyAttempts = 0
+  await user.save()
+  await audit(req, { actorId: user._id, action: 'auth.verify_email', outcome: 'success' })
+  res.json({ user: user.toPublic() })
+})
+
+router.post('/auth/resend-verification', requireAuth, resetLimiter, async (req, res) => {
+  const user = req.user
+  if (user.emailVerified) return res.json({ user: user.toPublic() })
+  const wait = user.emailVerifySentAt ? RESEND_SECONDS - (Date.now() - user.emailVerifySentAt.getTime()) / 1000 : 0
+  if (wait > 0) {
+    return res.status(429).json({ error: `Please wait ${Math.ceil(wait)} seconds before asking for another code.` })
+  }
+  try {
+    await issueVerification(user)
+  } catch (err) {
+    console.error('could not send verification email:', err.message)
+    return res.status(503).json({ error: 'We could not send the email right now. Please try again later.' })
+  }
+  res.json({ ok: true })
 })
 
 router.post('/auth/login', authLimiter, async (req, res) => {
@@ -128,6 +179,7 @@ router.post('/auth/google', authLimiter, async (req, res) => {
     // Linking therefore removes that password and recovery code and signs out older sessions.
     if (!user.googleId) {
       user.googleId = g.sub
+      user.emailVerified = true // Google has confirmed this person owns the address
       user.set('passwordHash', undefined)
       user.set('recoveryCodeHash', undefined)
       user.passwordChangedAt = new Date()
@@ -148,6 +200,7 @@ router.post('/auth/google', authLimiter, async (req, res) => {
   user = await User.create({
     email,
     googleId: g.sub,
+    emailVerified: true,
     displayName: (g.name || email.split('@')[0]).slice(0, 80),
     role: data.role,
     consent: { acceptedAt: new Date(), textVersion: CONSENT_TEXT_VERSION },

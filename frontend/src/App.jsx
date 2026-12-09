@@ -5,6 +5,7 @@ import LandingPage from './features/landing/LandingPage.jsx'
 import LoginPage from './features/auth/LoginPage.jsx'
 import SignupPage from './features/auth/SignupPage.jsx'
 import ForgotPasswordPage from './features/auth/ForgotPasswordPage.jsx'
+import VerifyEmailPage from './features/auth/VerifyEmailPage.jsx'
 import DashboardPage from './features/dashboard/DashboardPage.jsx'
 import GameChooserPage from './features/games/GameChooserPage.jsx'
 import PlaceholderPage from './features/misc/PlaceholderPage.jsx'
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
 
         {/* Patients with their own account, or a caregiver who picked a profile on "Who is playing?". */}
         <Route element={<RequireRole roles={['patient', 'caregiver']} />}>

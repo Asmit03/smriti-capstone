@@ -39,6 +39,13 @@ export function AuthProvider({ children }) {
   }, [])
   const adoptUser = useCallback((u) => setUser(u), [])
 
+  const verifyEmail = useCallback(async (code) => {
+    const d = await api('/auth/verify-email', { method: 'POST', body: { code } })
+    setUser(d.user)
+    return d.user
+  }, [])
+  const resendVerification = useCallback(() => api('/auth/resend-verification', { method: 'POST' }), [])
+
   const logout = useCallback(async () => {
     try { await api('/auth/logout', { method: 'POST' }) } finally { setUser(null) }
   }, [])
@@ -51,7 +58,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, login, register, adoptUser, googleSignIn, logout, updatePreferences }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, login, register, adoptUser, googleSignIn, verifyEmail, resendVerification, logout, updatePreferences }}>{children}</AuthContext.Provider>
   )
 }
 

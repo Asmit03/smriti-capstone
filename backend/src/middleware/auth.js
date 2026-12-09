@@ -42,5 +42,11 @@ export async function requireAuth(req, res, next) {
   }
 }
 
+// Use after requireAuth on routes that hold people's data: the email must be confirmed first.
+export const requireVerified = (req, res, next) =>
+  req.user.emailVerified
+    ? next()
+    : res.status(403).json({ error: 'Please verify your email address first', code: 'email_unverified' })
+
 export const requireRole = (...roles) => (req, res, next) =>
   roles.includes(req.user.role) ? next() : res.status(403).json({ error: 'Not allowed' })

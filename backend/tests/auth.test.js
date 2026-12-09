@@ -7,6 +7,9 @@ import { config } from '../src/config.js'
 import { connectAndWipeTestDb } from './helpers/safe-db.js'
 import { createApp, isAllowedOrigin } from '../src/app.js'
 import { User } from '../src/models/User.js'
+import { mailer } from '../src/lib/mailer.js'
+
+mailer.send = async () => {} // no real email in tests
 
 let server, base
 

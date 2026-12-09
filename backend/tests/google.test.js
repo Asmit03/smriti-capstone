@@ -10,6 +10,9 @@ import { connectAndWipeTestDb } from './helpers/safe-db.js'
 import { createApp } from '../src/app.js'
 import { googleAuth } from '../src/lib/google.js'
 import { User } from '../src/models/User.js'
+import { mailer } from '../src/lib/mailer.js'
+
+mailer.send = async () => {} // no real email in tests
 
 let server, base
 const CRED = 'x'.repeat(40) // shape only; the fake verifier ignores it
