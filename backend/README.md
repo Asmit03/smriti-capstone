@@ -56,11 +56,31 @@ GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
 
 How it behaves: Google gives the browser a signed token; the server verifies it was issued for our client ID and that the email is verified. A first-time person must pick a role and accept the terms on the signup page. A Google user with no matching account is told to sign up first. Google accounts have no password or recovery code (Google handles recovery). If someone already had a password account with the same email, signing in with Google links it and **removes the old password and recovery code** (email is not verified at normal signup, so this stops someone pre-registering another person's address). Going live later needs Google's app verification and a real HTTPS domain.
 
+## Email verification (sending real email)
+
+At signup a caregiver gets a 6-digit code by email and must enter it before the account can use anything (the API answers `403 email_unverified` on data routes until then). The code is stored only as a hash, works for 15 minutes, dies after 5 wrong tries, and a new one can be requested once a minute. Google sign-in counts as verified because Google already checked the address. Accounts that existed before this feature (and the demo accounts) count as verified.
+
+**Without SMTP settings (the default for development) no email is sent.** The backend prints the email, including the code, in its console, so you can still try the flow. **Production refuses to send without SMTP settings.**
+
+To send real email add these to `backend/.env`, then restart the backend:
+
+```
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your.address@gmail.com
+SMTP_PASS=<a Google app password, not your normal password>
+MAIL_FROM=Smriti <your.address@gmail.com>
+```
+
+Gmail steps (free, roughly 500 emails a day; confirm the current limit with Google): turn on 2-Step Verification for the Gmail account, then create an **app password** at Google Account -> Security -> App passwords, and paste the 16 characters as `SMTP_PASS`. Use a dedicated team Gmail account for this, not a personal one, and never commit the password. Mail from a personal Gmail can land in spam, so tell testers to check there. Any other SMTP provider (for example Brevo's free plan) works with the same five settings.
+
 ## What exists
 
 | Endpoint | Purpose |
 |---|---|
 | `POST /api/v1/auth/register` | Create caregiver or patient account (admins are never self-registered; the website only offers caregiver); records consent; returns the one-time recovery code |
+| `POST /api/v1/auth/verify-email` | Confirm the emailed 6-digit code (signed in; wrong tries are counted) |
+| `POST /api/v1/auth/resend-verification` | Email a new code (signed in; once a minute) |
 | `POST /api/v1/auth/login` | Sign in (rate-limited, generic error on failure) |
 | `POST /api/v1/auth/logout` | End the session |
 | `POST /api/v1/auth/reset-password` | Forgot password: email + recovery code + new password; returns a new recovery code (stricter rate limit) |

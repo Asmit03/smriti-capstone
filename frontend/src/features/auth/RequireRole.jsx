@@ -7,6 +7,7 @@ export default function RequireRole({ roles }) {
   const { user } = useAuth()
   if (user === undefined) return <Loading />
   if (!user) return <Navigate to="/login" replace />
+  if (!user.emailVerified) return <Navigate to="/verify-email" replace />
   if (!roles.includes(user.role)) return <Navigate to={ROLE_HOME[user.role]} replace />
   return <Outlet />
 }

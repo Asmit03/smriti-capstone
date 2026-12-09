@@ -26,6 +26,10 @@ export const googleSchema = z.object({
   consentAccepted: z.boolean().optional(),
 })
 
+export const verifyEmailSchema = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, 'Please enter the 6-digit code'),
+})
+
 export const loginSchema = z.object({
   email,
   password: z.string().min(1).max(128),

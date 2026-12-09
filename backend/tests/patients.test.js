@@ -8,6 +8,9 @@ import { connectAndWipeTestDb } from './helpers/safe-db.js'
 import { createApp } from '../src/app.js'
 import { User } from '../src/models/User.js'
 import { PatientProfile } from '../src/models/PatientProfile.js'
+import { mailer } from '../src/lib/mailer.js'
+
+mailer.send = async () => {} // no real email in tests
 
 let server, base
 
@@ -26,8 +29,12 @@ function client() {
   }
 }
 
-const signup = (api, email, role = 'caregiver') =>
-  api('POST', '/auth/register', { displayName: 'Care Giver', email, password: 'password123', role, consentAccepted: true })
+// Registers and marks the email as verified (profiles need a verified email; see email.test.js).
+const signup = async (api, email, role = 'caregiver') => {
+  const r = await api('POST', '/auth/register', { displayName: 'Care Giver', email, password: 'password123', role, consentAccepted: true })
+  await User.updateOne({ email }, { emailVerified: true })
+  return r
+}
 
 before(async () => {
   await connectAndWipeTestDb()
