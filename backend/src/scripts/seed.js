@@ -26,8 +26,7 @@ ${err.message}
 `)
   process.exit(1)
 }
-console.log('seeding:', redactUri(config.mongoUri), '
-')
+console.log('seeding:', redactUri(config.mongoUri), '\n')
 const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12)
 for (const u of demo) {
   const recoveryCode = generateRecoveryCode()
