@@ -29,7 +29,8 @@ export async function requireAuth(req, res, next) {
   try {
     const payload = jwt.verify(token, config.jwtSecret)
     const user = await User.findById(payload.sub)
-    if (!user || user.status !== 'active') {
+    const changed = user?.passwordChangedAt ? Math.floor(user.passwordChangedAt.getTime() / 1000) : 0
+    if (!user || user.status !== 'active' || payload.iat < changed) {
       clearSessionCookie(res)
       return res.status(401).json({ error: 'Not signed in' })
     }

@@ -50,6 +50,7 @@ export default function LoginPage() {
             <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
             <Field label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" />
             <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</Button>
+            <p className="text-center"><Link to="/forgot-password" className="font-bold text-brand-700 underline">Forgot your password?</Link></p>
           </form>
 
           <p className="mt-4 text-center text-base text-ink-soft">

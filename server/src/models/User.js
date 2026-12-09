@@ -6,6 +6,9 @@ const userSchema = new mongoose.Schema(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true, select: false },
+    recoveryCodeHash: { type: String, select: false },
+    // Sessions issued before this moment are rejected (set when the password is reset).
+    passwordChangedAt: Date,
     role: { type: String, enum: ROLES, required: true },
     displayName: { type: String, required: true, trim: true, maxlength: 80 },
     status: { type: String, enum: ['active', 'disabled'], default: 'active' },
