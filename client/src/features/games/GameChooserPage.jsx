@@ -1,18 +1,24 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui.jsx'
+import { useAuth } from '../auth/AuthContext.jsx'
 import { games } from './gameCatalog.js'
 
 export default function GameChooserPage() {
+  const { logout } = useAuth()
+  const navigate = useNavigate()
+  const [sound, setSound] = useState(true)
   const playable = games.filter((g) => g.status === 'mvp')
   const later = games.filter((g) => g.status !== 'mvp')
 
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
-        <Button variant="secondary" aria-label="Go home">🏠 Home</Button>
+        <Button variant="secondary" onClick={() => { logout(); navigate('/') }}>👋 Sign out</Button>
         <div className="flex items-center gap-2 text-lg font-bold">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-sun-100" aria-hidden>🙂</span> Hello, Friend
         </div>
-        <Button variant="secondary" aria-label="Sound on">🔊 Sound</Button>
+        <Button variant="secondary" aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? '🔊 Sound on' : '🔇 Sound off'}</Button>
       </header>
 
       <main className="mx-auto max-w-5xl px-6 pb-16">
@@ -22,20 +28,20 @@ export default function GameChooserPage() {
         <div className="mt-6 flex items-center gap-4 rounded-card bg-brand-50 p-5 ring-1 ring-brand-100">
           <span className="text-4xl" aria-hidden>💡</span>
           <p className="flex-1 text-lg"><strong>Today's idea:</strong> Picture Matching. A short and friendly one.</p>
-          <Button>Try it</Button>
+          <Button to="/play/picture-matching">Try it</Button>
         </div>
 
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           {playable.map((g) => (
-            <button
+            <Link
               key={g.key}
-              type="button"
+              to={`/play/${g.key}`}
               className={`flex min-h-64 flex-col items-center justify-center gap-4 rounded-[2rem] p-8 text-center shadow-sm ring-1 ring-sand transition hover:-translate-y-1 hover:shadow-lg ${g.tint}`}
             >
               <span className="text-7xl" aria-hidden>{g.icon}</span>
               <span className="font-display text-2xl font-bold">{g.name}</span>
               <span className="text-lg text-ink-soft">{g.blurb}</span>
-            </button>
+            </Link>
           ))}
         </div>
 

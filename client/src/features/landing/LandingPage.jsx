@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Logo, Button, Card, Disclaimer, Footer } from '../../components/ui.jsx'
 
 const games = [
@@ -18,9 +19,11 @@ export default function LandingPage() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <Logo />
         <nav className="hidden gap-8 text-base font-bold text-ink-soft md:flex" aria-label="Sections">
-          <span>Games</span><span>How it works</span><span>For caregivers</span>
+          <a href="#games" className="hover:text-brand-700">Games</a>
+          <a href="#how" className="hover:text-brand-700">How it works</a>
+          <Link to="/login?role=caregiver" className="hover:text-brand-700">For caregivers</Link>
         </nav>
-        <Button variant="secondary">Sign in</Button>
+        <Button variant="secondary" to="/login">Sign in</Button>
       </header>
 
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-6 pb-16 pt-8 md:grid-cols-2">
@@ -34,8 +37,8 @@ export default function LandingPage() {
             loss, and for the families who care for them.
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
-            <Button size="lg">Start playing</Button>
-            <Button size="lg" variant="secondary">I'm a caregiver</Button>
+            <Button size="lg" to="/login?role=patient">Start playing</Button>
+            <Button size="lg" variant="secondary" to="/login?role=caregiver">I'm a caregiver</Button>
           </div>
         </div>
 
@@ -50,7 +53,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="bg-white py-16">
+      <section id="games" className="bg-white py-16">
         <div className="mx-auto max-w-6xl px-6">
           <h2 className="text-3xl font-bold">Three easy games to begin</h2>
           <p className="mt-2 text-ink-soft">No scores to beat. No clocks ticking. Just something pleasant to do.</p>
@@ -66,7 +69,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-16">
+      <section id="how" className="mx-auto max-w-6xl px-6 py-16">
         <h2 className="text-3xl font-bold">How it works</h2>
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           {steps.map((s) => (
