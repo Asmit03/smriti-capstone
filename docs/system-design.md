@@ -8,7 +8,7 @@ flowchart LR
   C[Caregiver Web App] --> API
   A[Admin Web App] --> API
   P <-->|cached shell + queued actions| IDB[(IndexedDB)]
-  API --> DB[(MongoDB Community\nlocal instance)]
+  API --> DB[(MongoDB Atlas\nfree cluster)]
   API --> R[Rule-based recommendation engine]
   API --> L[Audit logger]
   P --> B[Browser features\nservice worker, local notifications\nwhere supported, optional speech synthesis]
@@ -22,7 +22,7 @@ flowchart LR
 | Service worker/PWA | Cache app shell and reviewed static game content. | Workbox/Vite PWA plugin or native service worker. |
 | IndexedDB | Store cached catalog, settings, and append-only offline action queue. | IndexedDB via a small wrapper such as `idb` (free) or native API. |
 | Express API | Authentication, validation, authorization, CRUD, sync endpoints. | Node.js + Express. |
-| MongoDB Community | Persistent users, consent, links, catalog, sessions, reminders, audit logs. | Local MongoDB Community Edition. |
+| MongoDB Atlas (free M0) | Persistent users, consent, links, catalog, sessions, reminders, audit logs. | Atlas free cluster shared by the team (sample data only). |
 | Rule engine | Explainable non-clinical activity/level suggestion. | Pure JavaScript, configuration-driven rules. |
 
 Use external services only if later approved; the baseline has no paid API, cloud database, SMS/email gateway, or dependency on speech recognition.
@@ -287,11 +287,11 @@ Do not promise background sync or local notifications on every browser/device; f
 
 ```text
 project/
-  client/
+  frontend/
     src/features/{auth,games,reminders,memory,dashboard,accessibility}/
     src/lib/{api,db,offline,i18n}/
     src/sw/
-  server/
+  backend/
     src/{routes,controllers,services,models,middleware,rules,validators}/
     tests/
   shared/

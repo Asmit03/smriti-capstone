@@ -1,23 +1,42 @@
 # server
 
-Node.js + Express API with MongoDB (via Docker). Design: [../docs/system-design.md](../docs/system-design.md).
+Node.js + Express API with MongoDB Atlas (free cluster). Design: [../docs/system-design.md](../docs/system-desig## Database setup (MongoDB Atlas, once per team)
+
+One person creates the cluster; everyone shares the same connection string, so everyone sees the same accounts. **Use sample data only** (see the SRS privacy section).
+
+1. Sign up at https://www.mongodb.com/atlas (free). Create a project and a **free M0 cluster**. Pick a nearby region (Mumbai, `ap-south-1`, if offered).
+2. **Security -> Database Access -> Add New Database User**. Choose a username and a strong password. Role: *Read and write to any database* (the app uses `smriti`, the tests use `smriti_test_*`). Avoid `@ : / ? #` in the password, or URL-encode them.
+3. **Security -> Network Access -> Add IP Address**. Use *Add current IP* if you can. College and home networks change IPs often, so the team may choose *Allow access from anywhere* (`0.0.0.0/0`). That is acceptable **only because the data is fake** and the database password is strong; never do it with real patient data.
+4. **Connect -> Drivers**, copy the connection string and add the database name `smriti` before the `?`:
+   `mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/smriti?retryWrites=true&w=majority`
+5. Create `backend/.env` (git-ignored, never commit it):
+
+```
+MONGO_URI=mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/smriti?retryWrites=true&w=majority
+JWT_SECRET=paste-a-long-random-string
+```
+
+Generate a secret with: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Share the `.env` values with teammates privately (not in git or public chat).
 
 ## Run
 
 ```powershell
-# from the repo root: start MongoDB (needs Docker Desktop running)
-docker compose up -d
-
-cd server
+cd backend
 npm install
-npm run seed   # creates demo accounts (safe to re-run)
-npm run dev    # http://localhost:4000
-npm test       # API tests; they use separate `smriti_test_*` databases and refuse to run against any other
+npm run db:check   # confirms the Atlas connection and a write + read
+npm run seed       # creates demo accounts (safe to re-run)
+npm run dev        # http://localhost:4000
+npm test           # API tests: use separate `smriti_test_*` databases on the same cluster
+```
+
+`db:check` prints what is wrong when it cannot connect (usually your IP is missing from Network Access, or the password needs URL-encoding). `seed` refuses to run when the server is in production mode, because the demo password is public.
+
+er
 ```
 
 Demo accounts (password `demo1234`): `patient@demo.test`, `caregiver@demo.test`, `admin@demo.test`.
 
-Optional environment variables (defaults work locally): `PORT`, `MONGO_URI`, `JWT_SECRET`, `CLIENT_ORIGIN`, `GOOGLE_CLIENT_ID`. Put them in `server/.env` (git-ignored). `JWT_SECRET` is **required** when `NODE_ENV=production`.
+Environment variables in `backend/.env`: `MONGO_URI` (**required**), `JWT_SECRET` (set it; required in production mode), and optional `PORT`, `CLIENT_ORIGIN`, `GOOGLE_CLIENT_ID`.
 
 ## Google sign-in (optional)
 
@@ -27,13 +46,13 @@ Off until you set `GOOGLE_CLIENT_ID`. Free, about 5 minutes, one person does it 
 2. **APIs & Services → OAuth consent screen**: choose *External*, fill the app name and your email, save. Leave it in **Testing** and add every teammate's Gmail under **Test users** (Testing mode allows up to 100 test users; anyone else is refused by Google).
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID → Web application**.
 4. Under **Authorized JavaScript origins** add `http://localhost:5173`. Leave redirect URIs empty. Create.
-5. Copy the **Client ID** (ends in `.apps.googleusercontent.com`) into `server/.env`:
+5. Copy the **Client ID** (ends in `.apps.googleusercontent.com`) into `backend/.env`:
 
 ```
 GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
 ```
 
-6. Restart `npm run dev` in `server/`. "Continue with Google" now appears on the login and signup pages.
+6. Restart `npm run dev` in `backend/`. "Continue with Google" now appears on the login and signup pages.
 
 How it behaves: Google gives the browser a signed token; the server verifies it was issued for our client ID and that the email is verified. A first-time person must pick a role and accept the terms on the signup page. A Google user with no matching account is told to sign up first. Google accounts have no password or recovery code (Google handles recovery). If someone already had a password account with the same email, signing in with Google links it and **removes the old password and recovery code** (email is not verified at normal signup, so this stops someone pre-registering another person's address). Going live later needs Google's app verification and a real HTTPS domain.
 

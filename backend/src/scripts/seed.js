@@ -3,6 +3,7 @@
 import mongoose from 'mongoose'
 import bcrypt from 'bcryptjs'
 import { config } from '../config.js'
+import { connectDb, redactUri } from '../lib/db.js'
 import { User } from '../models/User.js'
 import { generateRecoveryCode, hashRecoveryCode } from '../lib/recovery.js'
 
@@ -13,7 +14,20 @@ const demo = [
   { email: 'admin@demo.test', displayName: 'Demo Admin', role: 'admin' },
 ]
 
-await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 5000 })
+if (config.isProd) {
+  console.error('Refusing to seed in production: demo accounts use a publicly documented password.')
+  process.exit(1)
+}
+try {
+  await connectDb()
+} catch (err) {
+  console.error(`
+${err.message}
+`)
+  process.exit(1)
+}
+console.log('seeding:', redactUri(config.mongoUri), '
+')
 const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12)
 for (const u of demo) {
   const recoveryCode = generateRecoveryCode()

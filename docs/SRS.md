@@ -21,7 +21,7 @@ It is **not** a diagnostic, clinical monitoring, emergency, treatment, or dement
 | Basis | Items |
 |---|---|
 | Informed by the supplied reference PDF | Patient, caregiver and admin roles; consent-based linking; cognitive games; memory/reminder assistance; game-session tracking; caregiver dashboard; privacy/accessibility; initial rule-based personalization; regional-language configuration concept. |
-| Proposed for this project baseline | Six deliberately simple games; first three limited to MVP; React + Vite, Node.js + Express, MongoDB Community locally; local/PWA-first deployment; IndexedDB sync queue; in-app reminders instead of paid messaging; transparent rule engine; defer advanced ML, speech recognition, cloud storage, and unvalidated language packs. |
+| Proposed for this project baseline | Six deliberately simple games; first three limited to MVP; React + Vite, Node.js + Express, MongoDB Atlas free cluster (changed after the first draft; sample data only); local/PWA-first deployment; IndexedDB sync queue; in-app reminders instead of paid messaging; transparent rule engine; defer advanced ML, speech recognition, cloud storage, and unvalidated language packs. |
 
 The reference report is a guide, not a source to copy. Requirements below are implementation proposals and must be validated with advisers and users before a pilot.
 
@@ -171,7 +171,7 @@ Game configuration must be content-driven JSON so the team can edit item sets wi
 |---:|---|
 | 1 | Confirm scope, advisers, consent wording needs, users, success measures, and language-validation plan. |
 | 2 | Create user flows, low-fidelity accessible wireframes, content rules, data dictionary, and test-data policy. |
-| 3 | Set up React/Vite, Express, local MongoDB, lint/test tooling, authentication skeleton, and seeded data. |
+| 3 | Set up React/Vite, Express, MongoDB Atlas, lint/test tooling, authentication skeleton, and seeded data. |
 | 4 | Implement roles, patient profile, consent records, caregiver link authorization, and audit logging. |
 | 5 | Build Picture Matching plus session/event model and unit tests. |
 | 6 | Build Identify the Object and Complete the Sequence; finalize reusable game-shell component. |

@@ -1,4 +1,4 @@
-// Needs MongoDB running (docker compose up -d). Uses its own database, `smriti_test_auth` (never the dev database).
+// Needs MONGO_URI (backend/.env). Uses its own database `smriti_test_auth` on the same cluster, never the main one.
 import './helpers/env-auth.js'
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
