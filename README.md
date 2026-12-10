@@ -57,6 +57,18 @@ Open the address Vite prints. Sign in with a demo account (password `demo1234`) 
 | `patient@demo.test` | `/play` (game chooser). A patient with their own account, optional |
 | `admin@demo.test` | `/admin` (placeholder) |
 
+Demo accounts work **only on your own computer**. The live site refuses every `@demo.test` account, because their password is public (see *Deploy to Vercel*).
+
+### Admins
+
+There is no admin sign-up, on purpose. To make someone an admin, they first sign up on the site as normal and verify their email; then anyone with the database connection string runs:
+
+```powershell
+cd backend; npm run make-admin -- someone@example.com
+```
+
+Add `--remove` to take admin rights away (the account goes back to being a caregiver). The person signs out and in again to see `/admin`. Every change is written to the audit log. Demo, unverified and disabled accounts cannot be made admins. Because the live site and your computer use the same database, this works for the live site too.
+
 ### Games
 
 **Picture Matching** (three levels: 3, 4 or 6 pairs) and **Identify the Object** (three levels: 3, 5 or 6 pictures, with 2, 3 or 4 names to choose from) are playable. Both are calm by design: no timer, no "wrong" messages, a hint button, and "Stop for now" at any time. Each finished or stopped game is saved to the patient profile that was playing, and the caregiver dashboard shows real numbers from it (activities this week, finished, average time, per-day chart). Reminders and memory prompts on the dashboard are still sample data.
@@ -101,6 +113,8 @@ One Vercel project serves both halves on one address: the built React app from `
 3. **Atlas network access.** Vercel has no fixed IP addresses, so in Atlas → *Network Access* add `0.0.0.0/0`. The database password is then the main protection: use a strong one and rotate it if it was ever shared.
 4. **Google sign-in** (if used). In Google Cloud → *Credentials* → your OAuth client, add the Vercel address to *Authorised JavaScript origins*.
 5. **Deploy**, then open `https://<your-site>/api/v1/health`; it should show `{"ok":true}`. Every merge to `main` redeploys automatically.
+
+Demo accounts (`@demo.test`) are refused on the live site: sign-in, password reset and existing sessions all fail, and nobody can sign up with that domain. Set `ALLOW_DEMO_ACCOUNTS=true` in Vercel only for a supervised classroom demo, and remove it afterwards.
 
 Good to know: after the site has been idle, the first request can take a second or two while the function starts. Sign-in rate limits are counted per running instance, which is fine for a demo. On the free plan Vercel may not build preview links for branches pushed by other teammates on a private repo; merges to `main` still deploy.
 

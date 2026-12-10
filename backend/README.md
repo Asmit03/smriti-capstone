@@ -25,6 +25,7 @@ cd backend
 npm install
 npm run db:check   # confirms the Atlas connection and a write + read
 npm run seed       # creates demo accounts (safe to re-run)
+npm run make-admin -- someone@example.com   # gives an existing, verified account the admin role (--remove to undo)
 npm run dev        # http://localhost:4000
 npm test           # API tests: use separate `smriti_test_*` databases on the same cluster
 npm run lint       # code checks (ESLint)
@@ -35,7 +36,7 @@ npm run lint       # code checks (ESLint)
 er
 ```
 
-Demo accounts (password `demo1234`): `patient@demo.test`, `caregiver@demo.test`, `admin@demo.test`.
+Demo accounts (password `demo1234`): `patient@demo.test`, `caregiver@demo.test`, `admin@demo.test`. They are refused in production mode (sign-in, reset, sessions and new `@demo.test` sign-ups) unless `ALLOW_DEMO_ACCOUNTS=true` is set.
 
 Environment variables in `backend/.env`: `MONGO_URI` (**required**), `JWT_SECRET` (set it; required in production mode), and optional `PORT`, `CLIENT_ORIGIN`, `GOOGLE_CLIENT_ID`.
 
