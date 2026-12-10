@@ -7,7 +7,7 @@ AI-based cognitive gaming and memory assistance platform for elderly dementia pa
 ## Status
 
 **Working now**
-- Accounts: caregiver signup and login, Google sign-in, forgot password (recovery code), email verification (6-digit code), sessions remembered for 7 days.
+- Accounts: caregiver signup and login, Google sign-in, forgot password (emailed reset link), email verification (6-digit code), sessions remembered for 7 days.
 - Patient profiles created by caregivers (picture, optional PIN) and a "Who is playing?" screen for a shared device.
 - **Picture Matching** and **Identify the Object** (three levels each), playable signed in or as a public demo from the landing page. Results are saved per patient profile.
 - Caregiver dashboard with real activity numbers for the selected patient.
@@ -88,7 +88,7 @@ Accounts and settings are stored in the shared database, so they are remembered 
 ## Where is the data stored?
 
 - In a **MongoDB Atlas free cluster** (cloud, no cost). One shared database named `smriti`: an account created by one teammate exists for everyone.
-- `npm run seed` resets the demo accounts for **everybody** (new recovery codes, password back to `demo1234`).
+- `npm run seed` resets the demo accounts for **everybody** (password back to `demo1234`).
 - The free tier is small (512 MB), shared hardware, with no real backups, so treat the data as disposable. Confirm Atlas's current free-tier limits before relying on it for a demo.
 - Tests use their own databases (`smriti_test_*`, wiped on every run) on the same cluster and never touch `smriti`.
 - **Use sample data only.** Before any real pilot the team needs an approved hosting, backup and retention plan (see `docs/SRS.md`, section 9).
@@ -114,7 +114,7 @@ One Vercel project serves both halves on one address: the built React app from `
 4. **Google sign-in** (if used). In Google Cloud → *Credentials* → your OAuth client, add the Vercel address to *Authorised JavaScript origins*.
 5. **Deploy**, then open `https://<your-site>/api/v1/health`; it should show `{"ok":true}`. Every merge to `main` redeploys automatically.
 
-Demo accounts (`@demo.test`) are refused on the live site: sign-in, password reset and existing sessions all fail, and nobody can sign up with that domain. Set `ALLOW_DEMO_ACCOUNTS=true` in Vercel only for a supervised classroom demo, and remove it afterwards.
+Demo accounts (`@demo.test`) are refused on the live site: sign-in, reset links and existing sessions all fail, and nobody can sign up with that domain. Set `ALLOW_DEMO_ACCOUNTS=true` in Vercel only for a supervised classroom demo, and remove it afterwards.
 
 Good to know: after the site has been idle, the first request can take a second or two while the function starts. Sign-in rate limits are counted per running instance, which is fine for a demo. On the free plan Vercel may not build preview links for branches pushed by other teammates on a private repo; merges to `main` still deploy.
 
@@ -122,18 +122,20 @@ Good to know: after the site has been idle, the first request can take a second 
 
 | Done | Not done yet |
 |---|---|
-| Signup, login, logout | Reset a forgotten password by email link (recovery code works today) |
+| Signup, login, logout | Caregiver/admin-assisted reset for people who lost access to their email |
 | **Sign in with Google** (needs a free Google Cloud client ID, see [backend/README.md](backend/README.md#google-sign-in-optional)) | Facebook/other providers |
-| **Forgot password** via a one-time recovery code (no email needed) | Caregiver/admin-assisted reset for people who lost the code |
+| **Forgot password** via an emailed one-time link | |
 | Session remembered for 7 days, survives refresh | Inviting a second caregiver to a profile, consent withdrawal |
 | **Patient profiles** created by caregivers, optional PIN | Linking a profile to its own patient account |
 | Name and settings saved per user | Admin screens (user list, disable account) |
 | Roles enforced by the API; login attempts rate-limited | Changing the email address of an account |
 | **Email verification** with a 6-digit code (see [backend/README.md](backend/README.md#email-verification-sending-real-email)) | Fixing a mistyped email on an account that is not verified yet |
 
-### Forgot password (recovery code)
+### Forgot password (emailed link)
 
-At signup each person gets a one-time **recovery code** (like `XXXX-XXXX-XXXX-XXXX`) and must confirm they saved it. On `/forgot-password` they enter their email, the code and a new password. A code works once: after a reset a new code is shown, the old one stops working, and other open sessions are signed out. Only a hash of the code is stored. `npm run seed` prints fresh codes for the demo accounts (they change on every seed).
+On `/forgot-password` a person enters their email. If an account exists, Smriti emails a link to `/reset-password?token=...`; the page says the same thing either way, so nobody can use it to find out who has signed up. The link works **once, for 30 minutes**, and a newer link replaces an older one. One email per account per minute, and requests are rate-limited per address. Setting a new password signs out every open session and also counts as confirming the email. Only a hash of the link's token is stored. Without SMTP settings (local development), the email, including the link, is printed in the backend console.
+
+Google accounts have no password to reset: they use *Sign in with Google*.
 
 ## Repo layout
 

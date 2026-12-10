@@ -75,16 +75,14 @@ test('returning Google user signs in; the role in the request cannot change it',
   assert.equal(await User.countDocuments({ email: 'meera@gmail.test' }), 1)
 })
 
-test('a Google-only account cannot be entered with a password, and recovery codes do not apply', async () => {
+test('a Google-only account cannot be entered with a password', async () => {
   assert.equal((await post('/auth/login', { email: 'meera@gmail.test', password: 'anything123' })).status, 401)
-  const reset = await post('/auth/reset-password', { email: 'meera@gmail.test', recoveryCode: 'AAAA-BBBB-CCCC-DDDD', newPassword: 'brandnew123' })
-  assert.equal(reset.status, 400)
 })
 
 test('linking Google to an existing password account removes the old password and sessions (pre-hijack defence)', async () => {
   await User.create({
     email: 'ravi@gmail.test', displayName: 'Ravi', role: 'caregiver',
-    passwordHash: await bcrypt.hash('password123', 4), recoveryCodeHash: await bcrypt.hash('AAAABBBBCCCCDDDD', 4),
+    passwordHash: await bcrypt.hash('password123', 4), passwordResetHash: 'pending-reset', passwordResetExpires: new Date(Date.now() + 60_000),
   })
   const before = await post('/auth/login', { email: 'ravi@gmail.test', password: 'password123' })
   await new Promise((r) => setTimeout(r, 1100)) // JWT times have 1-second resolution
@@ -95,10 +93,10 @@ test('linking Google to an existing password account removes the old password an
   assert.equal(r.body.user.role, 'caregiver')
   assert.equal(await User.countDocuments({ email: 'ravi@gmail.test' }), 1)
 
-  const stored = await User.findOne({ email: 'ravi@gmail.test' }).select('+passwordHash +recoveryCodeHash')
+  const stored = await User.findOne({ email: 'ravi@gmail.test' }).select('+passwordHash +passwordResetHash')
   assert.equal(stored.googleId, 'g-222')
   assert.equal(stored.passwordHash, undefined)
-  assert.equal(stored.recoveryCodeHash, undefined)
+  assert.equal(stored.passwordResetHash, undefined) // an outstanding reset link is cancelled too
   assert.equal((await post('/auth/login', { email: 'ravi@gmail.test', password: 'password123' })).status, 401)
   const old = await fetch(base + '/me', { headers: { cookie: before.cookie } })
   assert.equal(old.status, 401) // the session opened before linking is gone

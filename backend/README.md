@@ -36,7 +36,7 @@ npm run lint       # code checks (ESLint)
 er
 ```
 
-Demo accounts (password `demo1234`): `patient@demo.test`, `caregiver@demo.test`, `admin@demo.test`. They are refused in production mode (sign-in, reset, sessions and new `@demo.test` sign-ups) unless `ALLOW_DEMO_ACCOUNTS=true` is set.
+Demo accounts (password `demo1234`): `patient@demo.test`, `caregiver@demo.test`, `admin@demo.test`. They are refused in production mode (sign-in, reset links, sessions and new `@demo.test` sign-ups) unless `ALLOW_DEMO_ACCOUNTS=true` is set.
 
 Environment variables in `backend/.env`: `MONGO_URI` (**required**), `JWT_SECRET` (set it; required in production mode), and optional `PORT`, `CLIENT_ORIGIN`, `GOOGLE_CLIENT_ID`.
 
@@ -56,7 +56,7 @@ GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
 
 6. Restart `npm run dev` in `backend/`. "Continue with Google" now appears on the login and signup pages.
 
-How it behaves: Google gives the browser a signed token; the server verifies it was issued for our client ID and that the email is verified. A first-time person must pick a role and accept the terms on the signup page. A Google user with no matching account is told to sign up first. Google accounts have no password or recovery code (Google handles recovery). If someone already had a password account with the same email, signing in with Google links it and **removes the old password and recovery code** (email is not verified at normal signup, so this stops someone pre-registering another person's address). Going live later needs Google's app verification and a real HTTPS domain.
+How it behaves: Google gives the browser a signed token; the server verifies it was issued for our client ID and that the email is verified. A first-time person must pick a role and accept the terms on the signup page. A Google user with no matching account is told to sign up first. Google accounts have no password (Google handles recovery). If someone already had a password account with the same email, signing in with Google links it and **removes the old password and any pending reset link** (email is not verified at normal signup, so this stops someone pre-registering another person's address). Going live later needs Google's app verification and a real HTTPS domain.
 
 ## Email verification (sending real email)
 
@@ -80,12 +80,13 @@ Gmail steps (free, roughly 500 emails a day; confirm the current limit with Goog
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /api/v1/auth/register` | Create caregiver or patient account (admins are never self-registered; the website only offers caregiver); records consent; returns the one-time recovery code |
+| `POST /api/v1/auth/register` | Create caregiver or patient account (admins are never self-registered; the website only offers caregiver); records consent; emails a 6-digit verification code |
 | `POST /api/v1/auth/verify-email` | Confirm the emailed 6-digit code (signed in; wrong tries are counted) |
 | `POST /api/v1/auth/resend-verification` | Email a new code (signed in; once a minute) |
 | `POST /api/v1/auth/login` | Sign in (rate-limited, generic error on failure) |
 | `POST /api/v1/auth/logout` | End the session |
-| `POST /api/v1/auth/reset-password` | Forgot password: email + recovery code + new password; returns a new recovery code (stricter rate limit) |
+| `POST /api/v1/auth/forgot-password` | `{ email }`: emails a one-time reset link (30 minutes). Always answers `{ ok: true }`, whether or not the account exists |
+| `POST /api/v1/auth/reset-password` | `{ token, newPassword }` from the link: sets the password, signs out all sessions; `400 reset_link_invalid` if expired or used |
 | `POST /api/v1/auth/google` | Sign in or sign up with a Google ID token (503 until `GOOGLE_CLIENT_ID` is set) |
 | `GET /api/v1/auth/providers` | Tells the client whether Google sign-in is set up |
 | `GET/POST /api/v1/patients` | Caregiver only: list / create patient profiles (name, picture, optional 4-digit PIN; max 20) |

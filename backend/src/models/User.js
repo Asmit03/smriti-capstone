@@ -8,7 +8,10 @@ const userSchema = new mongoose.Schema(
     // Absent for accounts that only use Google sign-in.
     passwordHash: { type: String, select: false, required() { return !this.googleId } },
     googleId: { type: String, unique: true, sparse: true },
-    recoveryCodeHash: { type: String, select: false },
+    // Forgot-password link: only a hash of the emailed token is kept (see lib/passwordReset.js).
+    passwordResetHash: { type: String, select: false },
+    passwordResetExpires: Date,
+    passwordResetSentAt: Date,
     // Sessions issued before this moment are rejected (set when the password is reset).
     passwordChangedAt: Date,
     // Defaults to true so accounts created before verification existed (and the demo accounts) keep working.
@@ -37,6 +40,7 @@ const userSchema = new mongoose.Schema(
 )
 
 userSchema.index({ role: 1, status: 1 })
+userSchema.index({ passwordResetHash: 1 }, { sparse: true })
 
 // Only fields that are safe to send to the browser. Never includes the password hash.
 userSchema.methods.toPublic = function () {

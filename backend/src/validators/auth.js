@@ -15,9 +15,10 @@ export const registerSchema = z.object({
   consentAccepted: z.literal(true, { error: 'Please accept the terms to continue' }),
 })
 
+export const forgotPasswordSchema = z.object({ email })
+
 export const resetPasswordSchema = z.object({
-  email,
-  recoveryCode: z.string().trim().min(1, 'Please enter your recovery code').max(40),
+  token: z.string().min(20, 'This reset link is not complete. Please open it again from the email.').max(200),
   newPassword: password,
 })
 
