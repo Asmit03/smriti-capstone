@@ -1,0 +1,9 @@
+{
+  "name": "smriti",
+  "private": true,
+  "type": "module",
+  "description": "Root package for the Vercel deployment only. The app lives in frontend/ and backend/; see README.md.",
+  "engines": {
+    "node": ">=22"
+  }
+}
