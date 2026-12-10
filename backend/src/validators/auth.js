@@ -9,8 +9,9 @@ export const registerSchema = z.object({
   displayName: z.string().trim().min(1, 'Please enter your name').max(80),
   email,
   password,
-  // Admins are never self-registered.
-  role: z.enum(['patient', 'caregiver']),
+  // Only caregivers sign up. Patients get a profile made by their caregiver (no email or password),
+  // and admins are never self-registered. Existing patient accounts can still sign in.
+  role: z.literal('caregiver', { error: 'Only caregivers can create an account' }),
   consentAccepted: z.literal(true, { error: 'Please accept the terms to continue' }),
 })
 
@@ -22,8 +23,8 @@ export const resetPasswordSchema = z.object({
 
 export const googleSchema = z.object({
   credential: z.string().min(20).max(4096),
-  // Only needed the first time, when an account is being created.
-  role: z.enum(['patient', 'caregiver']).optional(),
+  // Only needed the first time, when an account is being created. Caregivers only, as above.
+  role: z.literal('caregiver', { error: 'Only caregivers can create an account' }).optional(),
   consentAccepted: z.boolean().optional(),
 })
 

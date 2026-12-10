@@ -56,12 +56,12 @@ test('first Google sign-in without a role says to sign up first', async () => {
 })
 
 test('signup via Google needs consent, then creates a signed-in account with no password', async () => {
-  assert.equal((await post('/auth/google', { credential: CRED, role: 'patient' })).status, 400)
-  const r = await post('/auth/google', { credential: CRED, role: 'patient', consentAccepted: true })
+  assert.equal((await post('/auth/google', { credential: CRED, role: 'caregiver' })).status, 400)
+  const r = await post('/auth/google', { credential: CRED, role: 'caregiver', consentAccepted: true })
   assert.equal(r.status, 201)
   assert.equal(r.body.user.email, 'meera@gmail.test')
   assert.equal(r.body.user.displayName, 'Meera Das')
-  assert.equal(r.body.user.role, 'patient')
+  assert.equal(r.body.user.role, 'caregiver')
   assert.ok(r.cookie?.startsWith(config.cookieName))
   const stored = await User.findOne({ email: 'meera@gmail.test' }).select('+passwordHash')
   assert.equal(stored.passwordHash, undefined)
@@ -71,7 +71,7 @@ test('signup via Google needs consent, then creates a signed-in account with no 
 test('returning Google user signs in; the role in the request cannot change it', async () => {
   const r = await post('/auth/google', { credential: CRED, role: 'caregiver', consentAccepted: true })
   assert.equal(r.status, 200)
-  assert.equal(r.body.user.role, 'patient')
+  assert.equal(r.body.user.role, 'caregiver')
   assert.equal(await User.countDocuments({ email: 'meera@gmail.test' }), 1)
 })
 
@@ -106,9 +106,18 @@ test('linking Google to an existing password account removes the old password an
   assert.equal(fresh.status, 200) // the Google session works
 })
 
+test('Google signup refuses patient and admin roles', async () => {
+  fake = { sub: 'g-444', email: 'role@gmail.test', emailVerified: true, name: 'Role Test' }
+  for (const role of ['patient', 'admin']) {
+    const r = await post('/auth/google', { credential: CRED, role, consentAccepted: true })
+    assert.equal(r.status, 400)
+  }
+  assert.equal(await User.countDocuments({ email: 'role@gmail.test' }), 0)
+})
+
 test('an unverified Google email is refused', async () => {
   fake = { sub: 'g-333', email: 'fake@gmail.test', emailVerified: false, name: 'Fake' }
-  assert.equal((await post('/auth/google', { credential: CRED, role: 'patient', consentAccepted: true })).status, 401)
+  assert.equal((await post('/auth/google', { credential: CRED, role: 'caregiver', consentAccepted: true })).status, 401)
   assert.equal(await User.countDocuments({ email: 'fake@gmail.test' }), 0)
 })
 

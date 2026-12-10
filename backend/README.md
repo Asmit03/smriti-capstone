@@ -27,6 +27,7 @@ npm run db:check   # confirms the Atlas connection and a write + read
 npm run seed       # creates demo accounts (safe to re-run)
 npm run dev        # http://localhost:4000
 npm test           # API tests: use separate `smriti_test_*` databases on the same cluster
+npm run lint       # code checks (ESLint)
 ```
 
 `db:check` prints what is wrong when it cannot connect (usually your IP is missing from Network Access, or the password needs URL-encoding). `seed` refuses to run when the server is in production mode, because the demo password is public.

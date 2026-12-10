@@ -16,7 +16,7 @@ export default function GameChooserPage() {
 
   return (
     <div className="min-h-screen">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
+      <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
         {/* Caregiver on a shared device: hand the screen back. Patient with an account: sign out. */}
         {user.role === 'caregiver' ? (
           <Button variant="secondary" onClick={() => { select(null); navigate('/who') }}>👋 Not me</Button>

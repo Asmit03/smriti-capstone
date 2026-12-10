@@ -69,22 +69,25 @@ function GameScreen({ gameKey, guest }) {
 
   return (
     <div className="min-h-screen">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
-        <Button variant="secondary" to={guest ? '/' : '/play'}>{guest ? '← Back' : '← All games'}</Button>
-        <div className="flex items-center gap-2 text-lg font-bold">
-          <span className="text-3xl" aria-hidden>{info.icon}</span> {info.name}
+      <header className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
+        <Button variant="secondary" className="shrink-0 whitespace-nowrap !px-4 sm:!px-6" to={guest ? '/' : '/play'}>
+          {guest ? '← Back' : <>← <span className="hidden sm:inline">All games</span><span className="sm:hidden">Games</span></>}
+        </Button>
+        <div className="flex min-w-0 items-center gap-2 text-base font-bold sm:text-lg">
+          <span className="text-2xl sm:text-3xl" aria-hidden>{info.icon}</span>
+          <span className="truncate">{info.name}</span>
         </div>
-        <span className="w-28 text-right text-lg" aria-hidden>{!guest && active?.avatar}</span>
+        <span className="w-10 shrink-0 text-right text-2xl sm:w-28" aria-hidden>{!guest && active?.avatar}</span>
       </header>
 
       {guest && (
-        <p className="mx-auto max-w-3xl rounded-2xl bg-sky-100 px-5 py-3 text-center text-base text-ink-soft">
+        <p className="mx-4 mb-4 rounded-2xl bg-sky-100 px-5 py-3 text-center text-base text-ink-soft sm:mx-auto sm:max-w-3xl">
           <strong className="text-ink">Demo:</strong> play as much as you like. Results are not saved.{' '}
           <Link to="/signup" className="font-bold text-brand-700 underline">Create a free account</Link> to keep progress.
         </p>
       )}
 
-      <main className="mx-auto max-w-4xl px-6 pb-16">
+      <main className="mx-auto max-w-4xl px-4 pb-16 sm:px-6">
         {phase === 'intro' && (
           <div className="text-center">
             <h1 className="text-4xl font-bold">{info.name}</h1>

@@ -27,6 +27,8 @@ export function PatientProvider({ children }) {
     // playing every time the page is refreshed.
     if (!authChecked) return
     if (!isCaregiver) {
+      // Signed out (or not a caregiver): forget the profiles and who was playing on this device.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a one-off reset when the signed-in person changes
       setPatients(null)
       setActiveId(null)
       sessionStorage.removeItem(ACTIVE_KEY)

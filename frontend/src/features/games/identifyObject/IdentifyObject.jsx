@@ -8,7 +8,7 @@ import { newGame, current, choose, next, hint, canHint, isComplete, totalQuestio
 export default function IdentifyObject({ level, onEnd }) {
   const [game, setGame] = useState(() => newGame(level))
   const [hintsUsed, setHintsUsed] = useState(0)
-  const startedAt = useRef(Date.now())
+  const [startedAt] = useState(() => Date.now()) // set once, when the game opens
   const ended = useRef(false)
 
   const finish = (outcome, g, hints) => {
@@ -20,7 +20,7 @@ export default function IdentifyObject({ level, onEnd }) {
       total: totalQuestions(g),
       hintsUsed: hints,
       skips: 0,
-      durationSeconds: Math.round((Date.now() - startedAt.current) / 1000),
+      durationSeconds: Math.round((Date.now() - startedAt) / 1000),
     })
   }
 

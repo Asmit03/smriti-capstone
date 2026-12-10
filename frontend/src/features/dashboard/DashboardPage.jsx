@@ -36,17 +36,19 @@ export default function DashboardPage() {
   const { patients } = usePatients()
   const [viewId, setViewId] = useState('')
   const viewing = patients?.find((p) => p.id === viewId) || patients?.[0]
-  const [summary, setSummary] = useState(null)
+  const viewingId = viewing?.id
+  // The summary remembers which profile it belongs to, so switching profiles never shows the old numbers.
+  const [loaded, setLoaded] = useState({ id: null, summary: null })
+  const summary = viewingId && loaded.id === viewingId ? loaded.summary : null
 
   useEffect(() => {
-    setSummary(null)
-    if (!viewing) return
+    if (!viewingId) return
     let cancelled = false
-    api(`/patients/${viewing.id}/summary?tz=${new Date().getTimezoneOffset()}`)
-      .then((d) => !cancelled && setSummary(d.summary))
-      .catch(() => !cancelled && setSummary(null))
+    api(`/patients/${viewingId}/summary?tz=${new Date().getTimezoneOffset()}`)
+      .then((d) => !cancelled && setLoaded({ id: viewingId, summary: d.summary }))
+      .catch(() => !cancelled && setLoaded({ id: viewingId, summary: null }))
     return () => { cancelled = true }
-  }, [viewing?.id])
+  }, [viewingId])
   const stats = summary ? buildStats(summary) : []
   const maxDay = summary ? Math.max(1, ...summary.days.map((d) => d.count)) : 1
   return (

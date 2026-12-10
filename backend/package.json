@@ -8,7 +8,8 @@
     "start": "node --env-file-if-exists=.env src/index.js",
     "seed": "node --env-file-if-exists=.env src/scripts/seed.js",
     "db:check": "node --env-file-if-exists=.env src/scripts/db-check.js",
-    "test": "node --test --env-file-if-exists=.env tests/*.test.js"
+    "test": "node --test --env-file-if-exists=.env tests/*.test.js",
+    "lint": "eslint ."
   },
   "dependencies": {
     "bcryptjs": "^3.0.0",
@@ -21,5 +22,10 @@
     "mongoose": "^9.13.3",
     "nodemailer": "^10.6.6",
     "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0"
   }
 }
