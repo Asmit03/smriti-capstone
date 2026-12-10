@@ -82,6 +82,28 @@ Accounts and settings are stored in the shared database, so they are remembered 
 - **Use sample data only.** Before any real pilot the team needs an approved hosting, backup and retention plan (see `docs/SRS.md`, section 9).
 - The app needs an internet connection to reach Atlas.
 
+## Deploy to Vercel (free)
+
+One Vercel project serves both halves on one address: the built React app from `frontend/dist`, and the Express API as a serverless function (`api/index.js`, which runs the same `createApp()` as `npm start`). Because both share an address, the sign-in cookie works without any cross-site setup. `vercel.json` holds the install, build and routing settings, so leave Vercel's build settings on their defaults.
+
+1. **Import the repo.** In Vercel: *Add New → Project → Import* `smriti-capstone`. Keep **Root Directory** as the repo root (`./`). Framework preset: *Other*.
+2. **Add environment variables** (*Settings → Environment Variables*, for Production). Use the same values as `backend/.env`, except where noted:
+
+   | Variable | Value |
+   |---|---|
+   | `NODE_ENV` | `production` |
+   | `MONGO_URI` | Atlas connection string |
+   | `JWT_SECRET` | a long random string (**required** in production) |
+   | `CLIENT_ORIGIN` | the site address, for example `https://smriti-capstone.vercel.app` (no trailing slash) |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | email settings (production refuses to run without SMTP) |
+   | `GOOGLE_CLIENT_ID` | optional; Google sign-in stays hidden without it |
+
+3. **Atlas network access.** Vercel has no fixed IP addresses, so in Atlas → *Network Access* add `0.0.0.0/0`. The database password is then the main protection: use a strong one and rotate it if it was ever shared.
+4. **Google sign-in** (if used). In Google Cloud → *Credentials* → your OAuth client, add the Vercel address to *Authorised JavaScript origins*.
+5. **Deploy**, then open `https://<your-site>/api/v1/health`; it should show `{"ok":true}`. Every merge to `main` redeploys automatically.
+
+Good to know: after the site has been idle, the first request can take a second or two while the function starts. Sign-in rate limits are counted per running instance, which is fine for a demo. On the free plan Vercel may not build preview links for branches pushed by other teammates on a private repo; merges to `main` still deploy.
+
 ## What login does and does not do yet
 
 | Done | Not done yet |
@@ -108,6 +130,7 @@ At signup each person gets a one-time **recovery code** (like `XXXX-XXXX-XXXX-XX
 | `frontend/src/components/` | Shared UI pieces (buttons, cards) |
 | `frontend/src/styles/theme.css` | Colours, fonts, spacing tokens: edit here, not in components |
 | `backend/` | Express + MongoDB Atlas API (auth done; see backend/README.md) |
+| `api/index.js`, `vercel.json` | Vercel deployment: runs the backend as a serverless function (see *Deploy to Vercel*) |
 | `shared/` | Game config JSON and types shared by client and server (not started yet) |
 | `docs/` | [SRS](docs/SRS.md) and [System Design](docs/system-design.md) |
 

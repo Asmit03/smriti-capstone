@@ -21,6 +21,9 @@ export function isAllowedOrigin(origin) {
 export function createApp() {
   const app = express()
   app.disable('x-powered-by')
+  // On Vercel, requests arrive through Vercel's proxy; trust its X-Forwarded-For so the sign-in rate
+  // limits count each visitor's real address instead of the proxy's.
+  if (process.env.VERCEL) app.set('trust proxy', 1)
   app.use(helmet())
   app.use(express.json({ limit: '100kb' }))
   app.use(cookieParser())
