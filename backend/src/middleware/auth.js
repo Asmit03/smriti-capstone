@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken'
 import { config } from '../config.js'
 import { User } from '../models/User.js'
+import { demoBlocked } from '../lib/demo.js'
 
 export function signSession(user) {
   return jwt.sign({ sub: user._id.toString(), role: user.role }, config.jwtSecret, {
@@ -30,7 +31,7 @@ export async function requireAuth(req, res, next) {
     const payload = jwt.verify(token, config.jwtSecret)
     const user = await User.findById(payload.sub)
     const changed = user?.passwordChangedAt ? Math.floor(user.passwordChangedAt.getTime() / 1000) : 0
-    if (!user || user.status !== 'active' || payload.iat < changed) {
+    if (!user || user.status !== 'active' || demoBlocked(user.email) || payload.iat < changed) {
       clearSessionCookie(res)
       return res.status(401).json({ error: 'Not signed in' })
     }

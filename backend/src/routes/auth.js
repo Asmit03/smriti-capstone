@@ -9,6 +9,7 @@ import { issueVerification, MAX_ATTEMPTS, RESEND_SECONDS } from '../lib/verifica
 import { config } from '../config.js'
 import { googleAuth } from '../lib/google.js'
 import { generateRecoveryCode, hashRecoveryCode, checkRecoveryCode } from '../lib/recovery.js'
+import { demoBlocked } from '../lib/demo.js'
 
 const router = Router()
 
@@ -37,6 +38,9 @@ router.post('/auth/register', authLimiter, async (req, res) => {
   const data = parse(registerSchema, req.body, res)
   if (!data) return
 
+  if (demoBlocked(data.email)) {
+    return res.status(400).json({ error: 'Please use a real email address', field: 'email' })
+  }
   if (await User.exists({ email: data.email })) {
     return res.status(409).json({ error: 'An account with this email already exists', field: 'email' })
   }
@@ -113,7 +117,7 @@ router.post('/auth/login', authLimiter, async (req, res) => {
   const user = await User.findOne({ email: data.email }).select('+passwordHash')
   const ok = await bcrypt.compare(data.password, user?.passwordHash ?? DUMMY_HASH)
 
-  if (!user || !ok || user.status !== 'active') {
+  if (!user || !ok || user.status !== 'active' || demoBlocked(user.email)) {
     await audit(req, { actorId: user?._id, action: 'auth.login', outcome: 'failure' })
     // Same message for every failure, so emails can't be probed.
     return res.status(401).json({ error: 'Email or password is not correct' })
@@ -133,7 +137,7 @@ router.post('/auth/reset-password', resetLimiter, async (req, res) => {
   if (user?.recoveryCodeHash) ok = await checkRecoveryCode(data.recoveryCode, user.recoveryCodeHash)
   else await bcrypt.compare('x', DUMMY_HASH) // keep timing similar when the account doesn't exist
 
-  if (!user || !ok || user.status !== 'active') {
+  if (!user || !ok || user.status !== 'active' || demoBlocked(user.email)) {
     await audit(req, { actorId: user?._id, action: 'auth.password_reset', outcome: 'failure' })
     return res.status(400).json({ error: 'The email or recovery code is not correct' })
   }

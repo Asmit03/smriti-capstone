@@ -7,6 +7,7 @@
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js",
     "seed": "node --env-file-if-exists=.env src/scripts/seed.js",
+    "make-admin": "node --env-file-if-exists=.env src/scripts/make-admin.js",
     "db:check": "node --env-file-if-exists=.env src/scripts/db-check.js",
     "test": "node --test --env-file-if-exists=.env tests/*.test.js",
     "lint": "eslint ."

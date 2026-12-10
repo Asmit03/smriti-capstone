@@ -23,6 +23,9 @@ export const config = {
     pass: process.env.SMTP_PASS || '',
     from: process.env.MAIL_FROM || process.env.SMTP_USER || 'Smriti <no-reply@smriti.invalid>',
   },
+  // The seed's demo accounts (@demo.test, public password) are refused in production unless this is set.
+  // Development and tests always allow them.
+  allowDemoAccounts: !isProd || process.env.ALLOW_DEMO_ACCOUNTS === 'true',
   cookieName: 'smriti_session',
   sessionDays: 7,
 }
