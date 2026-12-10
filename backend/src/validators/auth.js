@@ -95,7 +95,7 @@ export const createGameSessionSchema = z
   })
   .strict()
   .refine((s) => s.endedAt >= s.startedAt, { message: 'The end time is before the start time', path: ['endedAt'] })
-  .refine((s) => s.metrics.correct <= s.metrics.total, { message: 'More matches than pairs', path: ['metrics'] })
+  .refine((s) => s.metrics.correct <= s.metrics.total, { message: 'More right answers than questions', path: ['metrics'] })
   .refine((s) => s.endedAt.getTime() <= Date.now() + 5 * 60 * 1000, { message: 'The end time is in the future', path: ['endedAt'] })
 
 export const verifyPinSchema = z.object({ pin: z.string().min(1).max(10) }).strict()

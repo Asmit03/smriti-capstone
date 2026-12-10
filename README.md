@@ -9,12 +9,12 @@ AI-based cognitive gaming and memory assistance platform for elderly dementia pa
 **Working now**
 - Accounts: caregiver signup and login, Google sign-in, forgot password (recovery code), email verification (6-digit code), sessions remembered for 7 days.
 - Patient profiles created by caregivers (picture, optional PIN) and a "Who is playing?" screen for a shared device.
-- **Picture Matching** (three levels), playable signed in or as a public demo from the landing page. Results are saved per patient profile.
+- **Picture Matching** and **Identify the Object** (three levels each), playable signed in or as a public demo from the landing page. Results are saved per patient profile.
 - Caregiver dashboard with real activity numbers for the selected patient.
 
 **Still sample data or not built yet**
 - Dashboard reminders and memory prompts are sample data (those modules are not built).
-- Games: Identify the Object and Complete the Sequence are next.
+- Games: Complete the Sequence is next.
 - Not built: inviting a second caregiver, linking a profile to a patient's own account, difficulty suggestions, offline play, admin screens.
 
 Real verification emails need SMTP settings in `backend/.env` ([how](backend/README.md#email-verification-sending-real-email)). Without them the code is printed in the backend console, so everything still works for local demos.
@@ -49,7 +49,7 @@ Open the address Vite prints. Sign in with a demo account (password `demo1234`) 
 
 ### Games
 
-**Picture Matching** is playable (three levels: 3, 4 or 6 pairs). It is calm by design: no timer, no "wrong" messages, a hint button, and "Stop for now" at any time. Each finished or stopped game is saved to the patient profile that was playing, and the caregiver dashboard shows real numbers from it (activities this week, finished, average time, per-day chart). Reminders and memory prompts on the dashboard are still sample data.
+**Picture Matching** (three levels: 3, 4 or 6 pairs) and **Identify the Object** (three levels: 3, 5 or 6 pictures, with 2, 3 or 4 names to choose from) are playable. Both are calm by design: no timer, no "wrong" messages, a hint button, and "Stop for now" at any time. Each finished or stopped game is saved to the patient profile that was playing, and the caregiver dashboard shows real numbers from it (activities this week, finished, average time, per-day chart). Reminders and memory prompts on the dashboard are still sample data.
 
 **Try without signing up:** the game cards on the landing page open a public demo (`/try/<game>`). It is fully playable but nothing is saved, and the finish screen invites the visitor to create an account. Games that are not built yet show "Coming soon" there.
 

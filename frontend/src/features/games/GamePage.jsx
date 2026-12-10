@@ -84,8 +84,8 @@ export default function GamePage({ guest = false }) {
           <div className="text-center">
             <h1 className="text-4xl font-bold">{info.name}</h1>
             <p className="mx-auto mt-3 max-w-xl text-xl text-ink-soft">{entry.intro} There is no hurry, and you can stop whenever you like.</p>
-            <div className="mt-8" role="radiogroup" aria-label="How many pictures?">
-              <p className="mb-3 text-lg font-bold">How many pictures today?</p>
+            <div className="mt-8" role="radiogroup" aria-label={entry.levelQuestion}>
+              <p className="mb-3 text-lg font-bold">{entry.levelQuestion}</p>
               <div className="flex flex-wrap justify-center gap-4">
                 {entry.levels.map((l) => (
                   <button
@@ -113,9 +113,7 @@ export default function GamePage({ guest = false }) {
             <div className="text-7xl" aria-hidden>{result.outcome === 'completed' ? '🌟' : '🌼'}</div>
             <h1 className="mt-4 text-4xl font-bold">{result.outcome === 'completed' ? 'Well done!' : 'Thank you for playing'}</h1>
             <p className="mt-3 text-xl text-ink-soft">
-              {result.outcome === 'completed'
-                ? `You found all ${result.metrics.total} pairs.`
-                : `You found ${result.metrics.correct} of ${result.metrics.total} pairs. You can come back any time.`}
+              {entry.finishText(result)}
             </p>
             {saveState === 'failed' && (
               <p role="status" className="mt-4 rounded-2xl bg-sun-100 px-4 py-3 text-base">We could not save this one, but it does not matter. You did great.</p>
