@@ -6,7 +6,18 @@ AI-based cognitive gaming and memory assistance platform for elderly dementia pa
 
 ## Status
 
-Working: real accounts (signup, login, remembered sessions, saved preferences) and the main screens (landing, login, signup, caregiver dashboard, game chooser). Dashboard data is still sample data. Games come next.
+**Working now**
+- Accounts: caregiver signup and login, Google sign-in, forgot password (recovery code), email verification (6-digit code), sessions remembered for 7 days.
+- Patient profiles created by caregivers (picture, optional PIN) and a "Who is playing?" screen for a shared device.
+- **Picture Matching** (three levels), playable signed in or as a public demo from the landing page. Results are saved per patient profile.
+- Caregiver dashboard with real activity numbers for the selected patient.
+
+**Still sample data or not built yet**
+- Dashboard reminders and memory prompts are sample data (those modules are not built).
+- Games: Identify the Object and Complete the Sequence are next.
+- Not built: inviting a second caregiver, linking a profile to a patient's own account, difficulty suggestions, offline play, admin screens.
+
+Real verification emails need SMTP settings in `backend/.env` ([how](backend/README.md#email-verification-sending-real-email)). Without them the code is printed in the backend console, so everything still works for local demos.
 
 ## Run it locally
 
@@ -70,7 +81,7 @@ Accounts and settings are stored in the shared database, so they are remembered 
 | **Patient profiles** created by caregivers, optional PIN | Linking a profile to its own patient account |
 | Name and settings saved per user | Admin screens (user list, disable account) |
 | Roles enforced by the API; login attempts rate-limited | Changing the email address of an account |
-| **Email verification** with a 6-digit code (see [backend/README.md](backend/README.md#email-verification-sending-real-email)) | A real mail account is needed to send email; until then the code prints in the backend console |
+| **Email verification** with a 6-digit code (see [backend/README.md](backend/README.md#email-verification-sending-real-email)) | Fixing a mistyped email on an account that is not verified yet |
 
 ### Forgot password (recovery code)
 
