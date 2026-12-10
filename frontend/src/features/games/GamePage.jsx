@@ -12,6 +12,11 @@ import { playable } from './registry.js'
 // guest = the public demo from the landing page (/try/...): fully playable, nothing is saved.
 export default function GamePage({ guest = false }) {
   const { gameKey } = useParams()
+  // A fresh screen for each game, so moving from one game straight to another never shows the old result.
+  return <GameScreen key={gameKey} gameKey={gameKey} guest={guest} />
+}
+
+function GameScreen({ gameKey, guest }) {
   const { active } = usePatients()
   const entry = playable[gameKey]
   const info = games.find((g) => g.key === gameKey)

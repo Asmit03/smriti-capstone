@@ -12,6 +12,7 @@ const ACTIVE_KEY = 'smriti.activePatient'
 export function PatientProvider({ children }) {
   const { user } = useAuth()
   const isCaregiver = user?.role === 'caregiver'
+  const authChecked = user !== undefined
   const [patients, setPatients] = useState(null) // null = not loaded yet
   const [activeId, setActiveId] = useState(() => sessionStorage.getItem(ACTIVE_KEY))
 
@@ -22,6 +23,9 @@ export function PatientProvider({ children }) {
   }, [])
 
   useEffect(() => {
+    // Still checking who is signed in (user === undefined): wait. Clearing now would forget who is
+    // playing every time the page is refreshed.
+    if (!authChecked) return
     if (!isCaregiver) {
       setPatients(null)
       setActiveId(null)
@@ -29,7 +33,7 @@ export function PatientProvider({ children }) {
       return
     }
     refresh().catch(() => setPatients([]))
-  }, [isCaregiver, refresh])
+  }, [authChecked, isCaregiver, refresh])
 
   const select = useCallback((id) => {
     setActiveId(id)
