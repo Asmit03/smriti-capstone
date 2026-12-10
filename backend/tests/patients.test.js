@@ -6,6 +6,7 @@ import mongoose from 'mongoose'
 import { config } from '../src/config.js'
 import { connectAndWipeTestDb } from './helpers/safe-db.js'
 import { createApp } from '../src/app.js'
+import bcrypt from 'bcryptjs'
 import { User } from '../src/models/User.js'
 import { PatientProfile } from '../src/models/PatientProfile.js'
 import { mailer } from '../src/lib/mailer.js'
@@ -30,8 +31,8 @@ function client() {
 }
 
 // Registers and marks the email as verified (profiles need a verified email; see email.test.js).
-const signup = async (api, email, role = 'caregiver') => {
-  const r = await api('POST', '/auth/register', { displayName: 'Care Giver', email, password: 'password123', role, consentAccepted: true })
+const signup = async (api, email) => {
+  const r = await api('POST', '/auth/register', { displayName: 'Care Giver', email, password: 'password123', role: 'caregiver', consentAccepted: true })
   await User.updateOne({ email }, { emailVerified: true })
   return r
 }
@@ -51,8 +52,10 @@ after(async () => {
 
 test('profiles need a signed-in caregiver', async () => {
   assert.equal((await client()('GET', '/patients')).status, 401)
+  // Patients can no longer sign up, but older patient accounts can still sign in: they get no profiles.
+  await User.create({ email: 'pat@example.test', displayName: 'Pat', role: 'patient', passwordHash: await bcrypt.hash('password123', 4) })
   const patient = client()
-  await signup(patient, 'pat@example.test', 'patient')
+  assert.equal((await patient('POST', '/auth/login', { email: 'pat@example.test', password: 'password123' })).status, 200)
   assert.equal((await patient('GET', '/patients')).status, 403)
 })
 

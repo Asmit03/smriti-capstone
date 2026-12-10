@@ -20,7 +20,8 @@ function loadGoogleScript() {
 export default function GoogleButton({ onCredential, text = 'continue_with' }) {
   const box = useRef(null)
   const handler = useRef(onCredential)
-  handler.current = onCredential // always call the latest callback without re-rendering Google's button
+  // Always call the latest callback without re-rendering Google's button.
+  useEffect(() => { handler.current = onCredential })
   const [state, setState] = useState('loading') // loading | ready | off | failed
 
   useEffect(() => {

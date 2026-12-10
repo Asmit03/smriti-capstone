@@ -7,7 +7,7 @@ import RecoveryCodeNotice from './RecoveryCodeNotice.jsx'
 import GoogleButton from './GoogleButton.jsx'
 
 // Self-signup is for caregivers only. Patients get a profile from a caregiver, and admin accounts are
-// managed by the team (SRS). The API still accepts role "patient" for a future "I am the patient" option.
+// managed by the team (SRS). The API accepts only "caregiver" for new accounts.
 const role = 'caregiver'
 
 export default function SignupPage() {

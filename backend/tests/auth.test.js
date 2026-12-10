@@ -6,6 +6,7 @@ import mongoose from 'mongoose'
 import { config } from '../src/config.js'
 import { connectAndWipeTestDb } from './helpers/safe-db.js'
 import { createApp, isAllowedOrigin } from '../src/app.js'
+import bcrypt from 'bcryptjs'
 import { User } from '../src/models/User.js'
 import { mailer } from '../src/lib/mailer.js'
 
@@ -57,6 +58,17 @@ test('register creates a user, signs in, and never returns the password hash', a
 test('duplicate email (any letter case) is rejected', async () => {
   const r = await client()('POST', '/auth/register', { ...good, email: 'ASHA@example.test' })
   assert.equal(r.status, 409)
+})
+
+test('patients cannot sign up, but an existing patient account can still sign in', async () => {
+  const r = await client()('POST', '/auth/register', { ...good, email: 'p@example.test', role: 'patient' })
+  assert.equal(r.status, 400)
+  assert.equal(await User.countDocuments({ email: 'p@example.test' }), 0)
+  // Accounts made before this rule (like the demo patient) keep working.
+  await User.create({ email: 'oldpatient@example.test', displayName: 'Old Patient', role: 'patient', passwordHash: await bcrypt.hash('password123', 4) })
+  const login = await client()('POST', '/auth/login', { email: 'oldpatient@example.test', password: 'password123' })
+  assert.equal(login.status, 200)
+  assert.equal(login.body.user.role, 'patient')
 })
 
 test('admin cannot be self-registered', async () => {

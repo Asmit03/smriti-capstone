@@ -39,6 +39,16 @@ npm install
 npm run dev
 ```
 
+**Before opening a pull request**, run the checks in both folders:
+
+```powershell
+cd backend; npm run lint; npm test
+```
+
+```powershell
+cd frontend; npm run lint; npm test; npm run build
+```
+
 Open the address Vite prints. Sign in with a demo account (password `demo1234`) or create your own at `/signup`:
 
 | Account | Lands on |
@@ -53,9 +63,11 @@ Open the address Vite prints. Sign in with a demo account (password `demo1234`) 
 
 **Try without signing up:** the game cards on the landing page open a public demo (`/try/<game>`). It is fully playable but nothing is saved, and the finish screen invites the visitor to create an account. Games that are not built yet show "Coming soon" there.
 
-To add the next game (Identify the Object, Complete the Sequence): build a component that takes `{ level, onEnd(outcome, metrics) }`, register it in `frontend/src/features/games/registry.js`, and add its key to `GAME_KEYS` in `backend/src/models/GameSession.js`. The start screen, result saving and finish screen come from the shared `GamePage`. Game rules live in plain files (`logic.js`) with tests: `cd frontend && npm test`.
+To add the next game (such as Complete the Sequence): build a component that takes `{ level, onEnd(outcome, metrics) }`, register it in `frontend/src/features/games/registry.js`, and add its key to `GAME_KEYS` in `backend/src/models/GameSession.js`. The start screen, result saving and finish screen come from the shared `GamePage`. Game rules live in plain files (`logic.js`) with tests: `cd frontend && npm test`.
 
 ### Patients do not sign up
+
+The API enforces this too: new accounts can only be caregivers. The demo patient account still signs in.
 
 A **caregiver** signs up (`/signup`), then adds a **profile** for each person they care for under *Patients* (`/caregiver/patients`): name, picture and an optional 4-digit PIN. The patient needs no email or password. On a shared tablet the caregiver taps **Hand over to patient** (`/who`); the patient taps their own picture (and enters their PIN, if set) and lands on the game chooser. **Not me** hands the screen back. A caregiver can have many profiles; the data model already allows a profile to be shared by several caregivers (the invite flow is not built yet).
 

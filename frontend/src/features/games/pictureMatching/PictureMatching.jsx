@@ -8,7 +8,7 @@ export default function PictureMatching({ level, onEnd }) {
   const [game, setGame] = useState(() => newGame(level))
   const [hint, setHint] = useState([])
   const [hintsUsed, setHintsUsed] = useState(0)
-  const startedAt = useRef(Date.now())
+  const [startedAt] = useState(() => Date.now()) // set once, when the game opens
   const ended = useRef(false)
   const columns = LEVELS[level].columns
 
@@ -21,7 +21,7 @@ export default function PictureMatching({ level, onEnd }) {
       total: totalPairs(g),
       hintsUsed: hints,
       skips: 0,
-      durationSeconds: Math.round((Date.now() - startedAt.current) / 1000),
+      durationSeconds: Math.round((Date.now() - startedAt) / 1000),
     })
   }
 
