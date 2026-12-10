@@ -5,8 +5,9 @@ import { api } from '../../lib/api.js'
 import { useAuth, ROLE_HOME } from './AuthContext.jsx'
 import { Field, FormError } from './FormParts.jsx'
 
-// Step 1 of a reset: ask for the email and send a link. The page says the same thing whether or not
-// the email has an account, so nobody can use it to find out who has signed up.
+// Step 1 of a reset: ask for the email and send a link. The page shows "Link sent" whether or not
+// the email has an account (the server answers the same either way), so nobody can use it to find
+// out who has signed up.
 export default function ForgotPasswordPage() {
   const { user } = useAuth()
   const [email, setEmail] = useState('')
@@ -33,10 +34,10 @@ export default function ForgotPasswordPage() {
     <AuthShell>
       {sentTo ? (
         <>
-          <h2 className="text-3xl font-bold">Check your email</h2>
-          <p className="mt-3 text-lg text-ink-soft">
-            If there is a Smriti account for <strong className="text-ink">{sentTo}</strong>, we have sent it a link to choose a new
-            password. The link works once, for 30 minutes.
+          <p className="rounded-2xl bg-brand-100 px-4 py-3 text-lg font-bold text-brand-700" role="status">✓ Link sent</p>
+          <p className="mt-4 text-lg text-ink-soft">
+            We have sent a link to <strong className="text-ink">{sentTo}</strong>. Open it to choose a new password.
+            The link works once, for 30 minutes.
           </p>
           <p className="mt-3 text-ink-soft">Nothing arrived after a few minutes? Look in the spam folder, or ask again in a minute.</p>
           <Button variant="secondary" className="mt-6" onClick={() => setSentTo('')}>Send another link</Button>
