@@ -1,6 +1,8 @@
 # server
 
-Node.js + Express API with MongoDB Atlas (free cluster). Design: [../docs/system-design.md](../docs/system-desig## Database setup (MongoDB Atlas, once per team)
+Node.js + Express API with MongoDB Atlas (free cluster). Design: [../docs/system-design.md](../docs/system-design.md).
+
+## Database setup (MongoDB Atlas, once per team)
 
 One person creates the cluster; everyone shares the same connection string, so everyone sees the same accounts. **Use sample data only** (see the SRS privacy section).
 
@@ -32,9 +34,6 @@ npm run lint       # code checks (ESLint)
 ```
 
 `db:check` prints what is wrong when it cannot connect (usually your IP is missing from Network Access, or the password needs URL-encoding). `seed` refuses to run when the server is in production mode, because the demo password is public.
-
-er
-```
 
 Demo accounts (password `demo1234`): `patient@demo.test`, `caregiver@demo.test`, `admin@demo.test`. They are refused in production mode (sign-in, reset links, sessions and new `@demo.test` sign-ups) unless `ALLOW_DEMO_ACCOUNTS=true` is set.
 
