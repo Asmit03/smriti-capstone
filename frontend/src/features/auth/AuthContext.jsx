@@ -28,16 +28,18 @@ export function AuthProvider({ children }) {
     return d.user
   }, [])
 
-  // Creates the account and returns { user, recoveryCode }. The caller shows the one-time recovery
-  // code, then calls adoptUser(user) to enter the app (so the page isn't redirected away too early).
-  const register = useCallback((fields) => api('/auth/register', { method: 'POST', body: fields }), [])
+  // Creates the account and signs in. New accounts must then confirm their email (see RequireRole).
+  const register = useCallback(async (fields) => {
+    const d = await api('/auth/register', { method: 'POST', body: fields })
+    setUser(d.user)
+    return d.user
+  }, [])
   // Sign in (or sign up, when role + consentAccepted are given) with a Google ID token.
   const googleSignIn = useCallback(async (credential, extra = {}) => {
     const d = await api('/auth/google', { method: 'POST', body: { credential, ...extra } })
     setUser(d.user)
     return d.user
   }, [])
-  const adoptUser = useCallback((u) => setUser(u), [])
 
   const verifyEmail = useCallback(async (code) => {
     const d = await api('/auth/verify-email', { method: 'POST', body: { code } })
@@ -58,7 +60,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, login, register, adoptUser, googleSignIn, verifyEmail, resendVerification, logout, updatePreferences }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, login, register, googleSignIn, verifyEmail, resendVerification, logout, updatePreferences }}>{children}</AuthContext.Provider>
   )
 }
 

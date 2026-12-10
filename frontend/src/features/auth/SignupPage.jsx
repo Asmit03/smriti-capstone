@@ -3,7 +3,6 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Logo, Button, Disclaimer } from '../../components/ui.jsx'
 import { useAuth, ROLE_HOME } from './AuthContext.jsx'
 import { Field, FormError } from './FormParts.jsx'
-import RecoveryCodeNotice from './RecoveryCodeNotice.jsx'
 import GoogleButton from './GoogleButton.jsx'
 
 // Self-signup is for caregivers only. Patients get a profile from a caregiver, and admin accounts are
@@ -11,14 +10,13 @@ import GoogleButton from './GoogleButton.jsx'
 const role = 'caregiver'
 
 export default function SignupPage() {
-  const { user, register, adoptUser, googleSignIn } = useAuth()
+  const { user, register, googleSignIn } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ displayName: '', email: '', password: '', consentAccepted: false })
   const [error, setError] = useState({ message: '', field: '' })
   const [busy, setBusy] = useState(false)
-  const [created, setCreated] = useState(null) // { user, recoveryCode } until the code is saved
 
-  if (user && !created) return <Navigate to={ROLE_HOME[user.role]} replace />
+  if (user) return <Navigate to={ROLE_HOME[user.role]} replace />
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
@@ -41,7 +39,8 @@ export default function SignupPage() {
     setError({ message: '', field: '' })
     setBusy(true)
     try {
-      setCreated(await register({ ...form, role }))
+      const u = await register({ ...form, role })
+      navigate(ROLE_HOME[u.role], { replace: true })
     } catch (err) {
       setError({ message: err.message, field: err.field })
       setBusy(false)
@@ -62,14 +61,6 @@ export default function SignupPage() {
       <main className="flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-md">
           <Logo className="mb-8 md:hidden" />
-          {created ? (
-            <RecoveryCodeNotice
-              code={created.recoveryCode}
-              continueLabel="Continue to Smriti"
-              onContinue={() => { adoptUser(created.user); navigate(ROLE_HOME[created.user.role], { replace: true }) }}
-            />
-          ) : (
-          <>
           <h2 className="text-3xl font-bold">Create a caregiver account</h2>
           <p className="mt-1 text-ink-soft">
             For family members, carers and staff. After signing up you add a profile for each person you care for:
@@ -94,8 +85,6 @@ export default function SignupPage() {
             Already have an account? <Link to="/login" className="font-bold text-brand-700 underline">Sign in</Link>
           </p>
           <Disclaimer className="mt-8 text-sm" />
-          </>
-          )}
         </div>
       </main>
     </div>

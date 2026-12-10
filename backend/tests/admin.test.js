@@ -13,7 +13,8 @@ import { setAdmin } from '../src/lib/admin.js'
 import { isDemoEmail } from '../src/lib/demo.js'
 import { mailer } from '../src/lib/mailer.js'
 
-mailer.send = async () => {} // no real email in tests
+const sent = []
+mailer.send = async (mail) => { sent.push(mail) } // no real email in tests
 
 let server, base
 const PASSWORD = 'password123'
@@ -65,7 +66,7 @@ test('demo accounts sign in when allowed (development)', async () => {
   assert.equal(r.status, 200)
 })
 
-test('when demo accounts are not allowed (production), they cannot sign in, keep a session, reset or sign up', async () => {
+test('when demo accounts are not allowed (production), they cannot sign in, keep a session, get a reset link or sign up', async () => {
   const api = client()
   assert.equal((await api('POST', '/auth/login', { email: 'caregiver@demo.test', password: PASSWORD })).status, 200)
 
@@ -76,11 +77,11 @@ test('when demo accounts are not allowed (production), they cannot sign in, keep
   const login = await client()('POST', '/auth/login', { email: 'caregiver@demo.test', password: PASSWORD })
   assert.equal(login.status, 401)
   assert.equal(login.body.error, 'Email or password is not correct')
-  // Password reset is refused too.
-  const reset = await client()('POST', '/auth/reset-password', {
-    email: 'caregiver@demo.test', recoveryCode: 'AAAA-BBBB-CCCC-DDDD', newPassword: 'another-password',
-  })
-  assert.equal(reset.status, 400)
+  // No reset link is emailed (the answer looks the same as for any email).
+  sent.length = 0
+  const forgot = await client()('POST', '/auth/forgot-password', { email: 'caregiver@demo.test' })
+  assert.equal(forgot.status, 200)
+  assert.equal(sent.length, 0)
   // New demo-domain sign-ups are refused.
   const reg = await client()('POST', '/auth/register', {
     displayName: 'X', email: 'new@demo.test', password: PASSWORD, role: 'caregiver', consentAccepted: true,

@@ -6,7 +6,6 @@ import { config } from '../config.js'
 import { connectDb, redactUri } from '../lib/db.js'
 import { User } from '../models/User.js'
 import { PatientProfile } from '../models/PatientProfile.js'
-import { generateRecoveryCode, hashRecoveryCode } from '../lib/recovery.js'
 
 const DEMO_PASSWORD = 'demo1234'
 const demo = [
@@ -30,13 +29,16 @@ ${err.message}
 console.log('seeding:', redactUri(config.mongoUri), '\n')
 const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12)
 for (const u of demo) {
-  const recoveryCode = generateRecoveryCode()
   await User.findOneAndUpdate(
     { email: u.email },
-    { ...u, passwordHash, recoveryCodeHash: await hashRecoveryCode(recoveryCode), passwordChangedAt: undefined, status: 'active', consent: { acceptedAt: new Date(), textVersion: 'v1.0' } },
+    {
+      ...u, passwordHash, passwordChangedAt: undefined, status: 'active', consent: { acceptedAt: new Date(), textVersion: 'v1.0' },
+      // Recovery codes were removed; clear the old field from earlier seeds.
+      $unset: { recoveryCodeHash: 1, passwordResetHash: 1, passwordResetExpires: 1 },
+    },
     { upsert: true },
   )
-  console.log(`seeded ${u.role.padEnd(9)} ${u.email.padEnd(20)} recovery code: ${recoveryCode}`)
+  console.log(`seeded ${u.role.padEnd(9)} ${u.email}`)
 }
 // One demo patient profile for the demo caregiver (created once, left alone afterwards).
 const cg = await User.findOne({ email: 'caregiver@demo.test' })

@@ -4,11 +4,11 @@ import rateLimit from 'express-rate-limit'
 import { User } from '../models/User.js'
 import { audit } from '../models/AuditLog.js'
 import { requireAuth, setSessionCookie, clearSessionCookie } from '../middleware/auth.js'
-import { parse, registerSchema, loginSchema, resetPasswordSchema, googleSchema, updateMeSchema, verifyEmailSchema } from '../validators/auth.js'
+import { parse, registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema, googleSchema, updateMeSchema, verifyEmailSchema } from '../validators/auth.js'
 import { issueVerification, MAX_ATTEMPTS, RESEND_SECONDS } from '../lib/verification.js'
 import { config } from '../config.js'
 import { googleAuth } from '../lib/google.js'
-import { generateRecoveryCode, hashRecoveryCode, checkRecoveryCode } from '../lib/recovery.js'
+import { issuePasswordReset, findByResetToken, clearPasswordReset, recentlySent } from '../lib/passwordReset.js'
 import { demoBlocked } from '../lib/demo.js'
 
 const router = Router()
@@ -25,8 +25,17 @@ const authLimiter = rateLimit({
   message: { error: 'Too many attempts. Please wait a few minutes and try again.' },
 })
 
-// Stricter than sign-in: recovery codes are guessed against one account at a time.
+// Stricter than sign-in. Used for requests that send an email (verification codes, reset links).
 const resetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Too many attempts. Please wait a few minutes and try again.' },
+})
+
+// Separate budget for using a reset link, so asking for links cannot lock someone out of using one.
+const resetUseLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   standardHeaders: 'draft-8',
@@ -45,9 +54,7 @@ router.post('/auth/register', authLimiter, async (req, res) => {
     return res.status(409).json({ error: 'An account with this email already exists', field: 'email' })
   }
 
-  const recoveryCode = generateRecoveryCode()
   const user = await User.create({
-    recoveryCodeHash: await hashRecoveryCode(recoveryCode),
     email: data.email,
     displayName: data.displayName,
     role: data.role,
@@ -63,8 +70,7 @@ router.post('/auth/register', authLimiter, async (req, res) => {
   } catch (err) {
     console.error('could not send verification email:', err.message)
   }
-  // The recovery code is shown to the person once and only its hash is kept.
-  res.status(201).json({ user: user.toPublic(), recoveryCode })
+  res.status(201).json({ user: user.toPublic() })
 })
 
 // Confirms the 6-digit code that was emailed. Wrong guesses are counted, and after MAX_ATTEMPTS
@@ -128,29 +134,48 @@ router.post('/auth/login', authLimiter, async (req, res) => {
   res.json({ user: user.toPublic() })
 })
 
-router.post('/auth/reset-password', resetLimiter, async (req, res) => {
+// Emails a one-time link for choosing a new password. The answer is the same whether or not the
+// email has an account, so this cannot be used to find out who is signed up.
+router.post('/auth/forgot-password', resetLimiter, async (req, res) => {
+  const data = parse(forgotPasswordSchema, req.body, res)
+  if (!data) return
+
+  const user = await User.findOne({ email: data.email })
+  if (user && user.status === 'active' && !demoBlocked(user.email) && !recentlySent(user)) {
+    try {
+      await issuePasswordReset(user)
+      await audit(req, { actorId: user._id, action: 'auth.password_reset_requested', outcome: 'success' })
+    } catch (err) {
+      console.error('could not send password reset email:', err.message)
+      return res.status(503).json({ error: 'We could not send the email right now. Please try again later.' })
+    }
+  }
+  res.json({ ok: true })
+})
+
+// Sets a new password from the emailed link. The link works once; afterwards every other session is
+// signed out. Opening the link also proves the person owns the email address.
+router.post('/auth/reset-password', resetUseLimiter, async (req, res) => {
   const data = parse(resetPasswordSchema, req.body, res)
   if (!data) return
 
-  const user = await User.findOne({ email: data.email }).select('+recoveryCodeHash')
-  let ok = false
-  if (user?.recoveryCodeHash) ok = await checkRecoveryCode(data.recoveryCode, user.recoveryCodeHash)
-  else await bcrypt.compare('x', DUMMY_HASH) // keep timing similar when the account doesn't exist
-
-  if (!user || !ok || user.status !== 'active' || demoBlocked(user.email)) {
+  const user = await findByResetToken(data.token)
+  if (!user || user.status !== 'active' || demoBlocked(user.email)) {
     await audit(req, { actorId: user?._id, action: 'auth.password_reset', outcome: 'failure' })
-    return res.status(400).json({ error: 'The email or recovery code is not correct' })
+    return res.status(400).json({
+      error: 'This reset link has expired or was already used. Please ask for a new one.',
+      code: 'reset_link_invalid',
+    })
   }
 
-  // A recovery code works once: reset the password, rotate the code, and sign out every other session.
-  const newRecoveryCode = generateRecoveryCode()
   user.passwordHash = await bcrypt.hash(data.newPassword, 12)
-  user.recoveryCodeHash = await hashRecoveryCode(newRecoveryCode)
   user.passwordChangedAt = new Date()
+  user.emailVerified = true
+  clearPasswordReset(user)
   await user.save()
   await audit(req, { actorId: user._id, action: 'auth.password_reset', outcome: 'success' })
   clearSessionCookie(res)
-  res.json({ recoveryCode: newRecoveryCode })
+  res.json({ ok: true })
 })
 
 // Tells the browser whether Google sign-in is set up (the client ID is public by design).
@@ -180,12 +205,12 @@ router.post('/auth/google', authLimiter, async (req, res) => {
     if (user.status !== 'active') return res.status(401).json({ error: 'Email or password is not correct' })
     // Google has verified this email, so attach it to the existing account. Email is not verified at
     // normal signup, so someone else could have registered it first with a password they know.
-    // Linking therefore removes that password and recovery code and signs out older sessions.
+    // Linking therefore removes that password and any reset link, and signs out older sessions.
     if (!user.googleId) {
       user.googleId = g.sub
       user.emailVerified = true // Google has confirmed this person owns the address
       user.set('passwordHash', undefined)
-      user.set('recoveryCodeHash', undefined)
+      clearPasswordReset(user)
       user.passwordChangedAt = new Date()
       await user.save()
     }

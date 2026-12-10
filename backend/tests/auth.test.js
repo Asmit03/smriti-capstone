@@ -10,7 +10,8 @@ import bcrypt from 'bcryptjs'
 import { User } from '../src/models/User.js'
 import { mailer } from '../src/lib/mailer.js'
 
-mailer.send = async () => {} // no real email in tests
+const sent = [] // emails the app would have sent
+mailer.send = async (mail) => { sent.push(mail) } // no real email in tests
 
 let server, base
 
@@ -130,50 +131,87 @@ test('a disabled account is signed out immediately', async () => {
   assert.equal(again.status, 401)
 })
 
-test('register returns a one-time recovery code and never stores it in plain text', async () => {
+test('register no longer returns a recovery code', async () => {
   const r = await client()('POST', '/auth/register', { ...good, email: 'rc@example.test' })
-  assert.match(r.body.recoveryCode, /^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/)
-  const stored = await User.findOne({ email: 'rc@example.test' }).select('+recoveryCodeHash')
-  assert.notEqual(stored.recoveryCodeHash, r.body.recoveryCode)
-  assert.equal(JSON.stringify((await client()('POST', '/auth/login', { email: 'rc@example.test', password: good.password })).body).includes('recoveryCode'), false)
+  assert.equal(r.status, 201)
+  assert.equal('recoveryCode' in r.body, false)
 })
 
-test('forgot password: recovery code resets it once, rotates the code, and ends old sessions', async () => {
+// Asks for a reset link and returns the token from the email that was "sent" (or null if none was).
+async function requestReset(email) {
+  sent.length = 0
+  const r = await client()('POST', '/auth/forgot-password', { email })
+  assert.equal(r.status, 200)
+  assert.deepEqual(r.body, { ok: true })
+  const mail = sent.find((m) => m.to === email.toLowerCase())
+  return mail ? new URL(mail.text.match(/https?:\/\/\S+/)[0]).searchParams.get('token') : null
+}
+
+test('forgot password: same answer for unknown emails, and a link is emailed to real ones', async () => {
   const email = 'reset@example.test'
-  const { body } = await client()('POST', '/auth/register', { ...good, email })
+  await client()('POST', '/auth/register', { ...good, email })
+  assert.equal(await requestReset('nobody@example.test'), null) // no email, same { ok: true }
 
-  // wrong code and unknown email give the same generic error
-  const bad = await client()('POST', '/auth/reset-password', { email, recoveryCode: 'AAAA-BBBB-CCCC-DDDD', newPassword: 'brandnew123' })
-  const ghost = await client()('POST', '/auth/reset-password', { email: 'nobody@example.test', recoveryCode: body.recoveryCode, newPassword: 'brandnew123' })
-  assert.equal(bad.status, 400)
-  assert.deepEqual(bad.body, ghost.body)
-  assert.equal((await client()('POST', '/auth/login', { email, password: good.password })).status, 200) // password unchanged
-
-  // too-short new password is rejected and does not use up the code
-  assert.equal((await client()('POST', '/auth/reset-password', { email, recoveryCode: body.recoveryCode, newPassword: 'short' })).status, 400)
-
-  // lowercase / no dashes still works
-  const typed = body.recoveryCode.toLowerCase().replaceAll('-', '')
-  const ok = await client()('POST', '/auth/reset-password', { email, recoveryCode: typed, newPassword: 'brandnew123' })
-  assert.equal(ok.status, 200)
-  assert.notEqual(ok.body.recoveryCode, body.recoveryCode)
-
-  assert.equal((await client()('POST', '/auth/login', { email, password: good.password })).status, 401) // old password dead
-  assert.equal((await client()('POST', '/auth/login', { email, password: 'brandnew123' })).status, 200)
-  // the used code no longer works
-  assert.equal((await client()('POST', '/auth/reset-password', { email, recoveryCode: body.recoveryCode, newPassword: 'another12345' })).status, 400)
-  // the new code does
-  assert.equal((await client()('POST', '/auth/reset-password', { email, recoveryCode: ok.body.recoveryCode, newPassword: 'another12345' })).status, 200)
+  const token = await requestReset(email)
+  assert.match(token, /^[A-Za-z0-9_-]{40,}$/)
+  assert.match(sent[0].text, /\/reset-password\?token=/)
+  const stored = await User.findOne({ email }).select('+passwordResetHash')
+  assert.notEqual(stored.passwordResetHash, token) // only a hash is kept
+  assert.ok(stored.passwordResetExpires > new Date())
 })
 
-test('a password reset signs out sessions that were open before it', async () => {
-  const email = 'sessions@example.test'
+test('reset link: wrong token fails, short password does not use it up, it works once, ends old sessions', async () => {
+  const email = 'once@example.test'
   const open = client()
-  const { body } = await open('POST', '/auth/register', { ...good, email })
+  await open('POST', '/auth/register', { ...good, email })
   assert.equal((await open('GET', '/me')).status, 200)
+  const token = await requestReset(email)
   await new Promise((r) => setTimeout(r, 1100)) // JWT times have 1-second resolution
-  await client()('POST', '/auth/reset-password', { email, recoveryCode: body.recoveryCode, newPassword: 'brandnew123' })
-  assert.equal((await open('GET', '/me')).status, 401)
+
+  const bad = await client()('POST', '/auth/reset-password', { token: 'x'.repeat(43), newPassword: 'brandnew123' })
+  assert.equal(bad.status, 400)
+  assert.equal(bad.body.code, 'reset_link_invalid')
+  assert.equal((await client()('POST', '/auth/reset-password', { token, newPassword: 'short' })).status, 400)
+
+  const ok = await client()('POST', '/auth/reset-password', { token, newPassword: 'brandnew123' })
+  assert.equal(ok.status, 200)
+  assert.equal((await open('GET', '/me')).status, 401) // session from before the reset is gone
+  assert.equal((await client()('POST', '/auth/login', { email, password: good.password })).status, 401)
+  assert.equal((await client()('POST', '/auth/login', { email, password: 'brandnew123' })).status, 200)
+
+  const again = await client()('POST', '/auth/reset-password', { token, newPassword: 'another12345' })
+  assert.equal(again.status, 400) // used links are dead
+  assert.equal(again.body.code, 'reset_link_invalid')
+})
+
+test('reset link: expires, only the newest link works, and requests are throttled per account', async () => {
+  const email = 'expiry@example.test'
+  await client()('POST', '/auth/register', { ...good, email })
+  const first = await requestReset(email)
+  assert.equal(await requestReset(email), null) // asked again within a minute: no second email
+
+  await User.updateOne({ email }, { passwordResetSentAt: new Date(Date.now() - 120_000) })
+  const second = await requestReset(email)
+  assert.ok(second)
+  assert.equal((await client()('POST', '/auth/reset-password', { token: first, newPassword: 'brandnew123' })).status, 400) // replaced
+
+  await User.updateOne({ email }, { passwordResetExpires: new Date(Date.now() - 1000) })
+  assert.equal((await client()('POST', '/auth/reset-password', { token: second, newPassword: 'brandnew123' })).status, 400) // expired
+})
+
+test('reset link confirms the email address and does not work for disabled accounts', async () => {
+  const email = 'unverified@example.test'
+  await client()('POST', '/auth/register', { ...good, email }) // new accounts start unverified
+  const token = await requestReset(email)
+  assert.equal((await client()('POST', '/auth/reset-password', { token, newPassword: 'brandnew123' })).status, 200)
+  assert.equal((await User.findOne({ email })).emailVerified, true)
+
+  const off = 'off@example.test'
+  await client()('POST', '/auth/register', { ...good, email: off })
+  const offToken = await requestReset(off)
+  await User.updateOne({ email: off }, { status: 'disabled' })
+  assert.equal((await client()('POST', '/auth/reset-password', { token: offToken, newPassword: 'brandnew123' })).status, 400)
+  assert.equal(await requestReset(off), null) // disabled accounts get no email
 })
 
 test('origin check: any localhost port is fine in development, other sites are blocked', async () => {
