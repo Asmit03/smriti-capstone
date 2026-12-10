@@ -77,6 +77,15 @@ test('saving a finished game stores it with a computed accuracy', async () => {
   assert.equal(stored.outcome, 'completed')
 })
 
+test('Identify the Object sessions are accepted and stored under their own game key', async () => {
+  const { api, id } = await caregiverWithPatient('g1b@example.test')
+  const r = await api('POST', `/patients/${id}/game-sessions`, session({ gameKey: 'identify-object', level: 2, metrics: { attempts: 7, correct: 5, total: 5, hintsUsed: 1, skips: 0, durationSeconds: 90 } }))
+  assert.equal(r.status, 201)
+  const stored = await GameSession.findOne({ patientId: id, gameKey: 'identify-object' })
+  assert.equal(stored.level, 2)
+  assert.equal(Number(stored.metrics.accuracy.toFixed(2)), 0.71) // 5 right answers in 7 taps
+})
+
 test('sending the same session twice creates only one', async () => {
   const { api, id } = await caregiverWithPatient('g2@example.test')
   const s = session()

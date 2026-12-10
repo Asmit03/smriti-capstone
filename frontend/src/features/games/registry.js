@@ -1,5 +1,7 @@
 import PictureMatching from './pictureMatching/PictureMatching.jsx'
 import { LEVELS } from './pictureMatching/logic.js'
+import IdentifyObject from './identifyObject/IdentifyObject.jsx'
+import { LEVELS as IDENTIFY_LEVELS } from './identifyObject/logic.js'
 
 // Games that are actually playable. To add one: build a component that takes { level, onEnd(outcome, metrics) },
 // add it here, and add its key to GAME_KEYS in backend/src/models/GameSession.js. The shell in GamePage.jsx
@@ -9,5 +11,18 @@ export const playable = {
     Component: PictureMatching,
     levels: Object.entries(LEVELS).map(([level, v]) => ({ level: Number(level), name: v.name, hint: `${v.pairs} pairs` })),
     intro: 'Turn over two cards at a time and find the ones that match.',
+    levelQuestion: 'How many pictures today?',
+    finishText: (r) => (r.outcome === 'completed'
+      ? `You found all ${r.metrics.total} pairs.`
+      : `You found ${r.metrics.correct} of ${r.metrics.total} pairs. You can come back any time.`),
+  },
+  'identify-object': {
+    Component: IdentifyObject,
+    levels: Object.entries(IDENTIFY_LEVELS).map(([level, v]) => ({ level: Number(level), name: v.name, hint: v.hint })),
+    intro: 'You will see a picture. Pick the right name for it.',
+    levelQuestion: 'How many pictures today?',
+    finishText: (r) => (r.outcome === 'completed'
+      ? `You named all ${r.metrics.total} pictures.`
+      : `You named ${r.metrics.correct} of ${r.metrics.total} pictures. You can come back any time.`),
   },
 }
