@@ -25,12 +25,14 @@ const comfortable = (s) => s.metrics.accuracy >= limits(s).comfortable && s.metr
 const hard = (s) => s.metrics.attempts > 0 && (s.metrics.accuracy < limits(s).hard || s.metrics.hintsUsed >= 3)
 
 // sessions: the last SUGGESTION_DAYS days, newest first. declined: game keys turned down in the last DECLINE_HOURS.
+// off: game keys an administrator switched off.
 // Returns null when every game was turned down: the person has said no, so nothing more is offered today.
-export function buildSuggestion(sessions, declined = []) {
+export function buildSuggestion(sessions, declined = [], off = []) {
+  const skip = [...declined, ...off]
   const make = (ruleId, gameKey, level) => ({ ruleId, ruleVersion: RULE_VERSION, gameKey, level, reason: REASONS[ruleId] })
 
   const last = sessions[0]
-  if (last && !declined.includes(last.gameKey)) {
+  if (last && !skip.includes(last.gameKey)) {
     const same = sessions.filter((s) => s.gameKey === last.gameKey && s.level === last.level)
     const finished = same.filter((s) => s.outcome === 'completed').slice(0, 3)
     const easier = Math.max(1, last.level - 1)
@@ -46,7 +48,7 @@ export function buildSuggestion(sessions, declined = []) {
     const i = sessions.findIndex((s) => s.gameKey === key)
     return i === -1 ? Infinity : i
   }
-  const [gameKey] = GAME_KEYS.filter((k) => !declined.includes(k)).sort((a, b) => (lastIndex(a) === lastIndex(b) ? 0 : lastIndex(b) - lastIndex(a)))
+  const [gameKey] = GAME_KEYS.filter((k) => !skip.includes(k)).sort((a, b) => (lastIndex(a) === lastIndex(b) ? 0 : lastIndex(b) - lastIndex(a)))
   if (!gameKey) return null
   const level = sessions.find((s) => s.gameKey === gameKey)?.level || 1
   return make(declined.length ? 'R-03' : last ? 'R-06' : 'R-05', gameKey, level)

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Logo, Button, Card, Disclaimer, Footer } from '../../components/ui.jsx'
 import { playable } from '../games/registry.js'
+import { useGamesOff } from '../games/useGamesOff.js'
 
 const games = [
   { key: 'picture-matching', icon: '🃏', name: 'Picture Matching', text: 'Flip two large cards and find the pair.', tint: 'bg-sun-100' },
@@ -15,6 +16,7 @@ const steps = [
 ]
 
 export default function LandingPage() {
+  const off = useGamesOff()
   return (
     <div>
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
@@ -59,10 +61,10 @@ export default function LandingPage() {
 
       <section id="games" className="bg-white py-16">
         <div className="mx-auto max-w-6xl px-6">
-          <h2 className="text-3xl font-bold">Three easy games to begin</h2>
+          <h2 className="text-3xl font-bold">Easy games to begin</h2>
           <p className="mt-2 text-ink-soft">No scores to beat. No clocks ticking. Just something pleasant to do.</p>
           <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {games.map((g) => {
+            {games.filter((g) => !off?.includes(g.key)).map((g) => {
               const card = (
                 <Card className={playable[g.key] ? 'h-full transition hover:-translate-y-1 hover:shadow-lg' : 'h-full opacity-80'}>
                   <div className={`mb-4 grid h-16 w-16 place-items-center rounded-2xl text-4xl ${g.tint}`}>{g.icon}</div>

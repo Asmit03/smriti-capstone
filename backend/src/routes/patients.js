@@ -6,6 +6,7 @@ import { audit } from '../models/AuditLog.js'
 import { requireAuth, requireRole, requireVerified } from '../middleware/auth.js'
 import { parse, createPatientSchema, updatePatientSchema, verifyPinSchema, createGameSessionSchema, suggestionResponseSchema } from '../validators/auth.js'
 import { GameSession } from '../models/GameSession.js'
+import { gamesOff } from '../models/GameSetting.js'
 import { SuggestionResponse } from '../models/SuggestionResponse.js'
 import { Reminder, ReminderEvent } from '../models/Reminder.js'
 import { MemoryItem } from '../models/MemoryItem.js'
@@ -158,11 +159,12 @@ router.get('/patients/:id/summary', async (req, res) => {
 
 async function currentSuggestion(patientId) {
   const hoursAgo = (h) => new Date(Date.now() - h * 60 * 60 * 1000)
-  const [sessions, declined] = await Promise.all([
+  const [sessions, declined, off] = await Promise.all([
     GameSession.find({ patientId, endedAt: { $gte: hoursAgo(SUGGESTION_DAYS * 24) } }).sort({ endedAt: -1 }).select('gameKey level outcome metrics'),
     SuggestionResponse.distinct('gameKey', { patientId, response: 'declined', createdAt: { $gte: hoursAgo(DECLINE_HOURS) } }),
+    gamesOff(),
   ])
-  return buildSuggestion(sessions, declined)
+  return buildSuggestion(sessions, declined, off)
 }
 
 // One optional idea for what to play next, with the rule and the plain-language reason behind it.

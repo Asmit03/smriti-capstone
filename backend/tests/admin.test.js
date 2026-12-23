@@ -129,3 +129,39 @@ test('setAdmin refuses unknown, unverified, disabled and demo accounts', async (
   }
   assert.equal(await User.countDocuments({ role: 'admin', email: /unverified|disabled|demo/ }), 0)
 })
+
+test('an admin switches a game off and on for everyone, and each change is recorded', async () => {
+  const key = 'picture-matching'
+  await makeUser('games@example.com', { role: 'admin', displayName: 'Game Admin' })
+  const admin = client()
+  await admin('POST', '/auth/login', { email: 'games@example.com', password: PASSWORD })
+  const off = async () => (await client()('GET', '/games')).body.off // signed out, like the landing page
+  assert.deepEqual(await off(), [])
+
+  const r = await admin('PATCH', `/admin/games/${key}`, { enabled: false })
+  assert.equal(r.status, 200)
+  assert.equal(r.body.games.find((g) => g.key === key).enabled, false)
+  assert.deepEqual(await off(), [key])
+
+  // Patients are not offered it.
+  await makeUser('carer@example.com')
+  const carer = client()
+  await carer('POST', '/auth/login', { email: 'carer@example.com', password: PASSWORD })
+  const { id } = (await carer('POST', '/patients', { displayName: 'Amma' })).body.patient
+  assert.equal((await carer('GET', `/patients/${id}/suggestions/current`)).body.suggestion.gameKey, 'identify-object')
+
+  await admin('PATCH', `/admin/games/${key}`, { enabled: false }) // no change, so nothing new is recorded
+  const { changes } = (await admin('PATCH', `/admin/games/${key}`, { enabled: true })).body
+  assert.deepEqual(changes.map((c) => [c.gameKey, c.enabled, c.by]), [[key, true, 'Game Admin'], [key, false, 'Game Admin']])
+  assert.deepEqual(await off(), [])
+
+  assert.equal((await admin('PATCH', '/admin/games/chess', { enabled: false })).status, 404)
+  assert.equal((await admin('PATCH', `/admin/games/${key}`, { enabled: 'no' })).status, 400)
+  assert.equal((await admin('PATCH', '/admin/games/identify-object', { enabled: false })).status, 200)
+  assert.equal((await admin('PATCH', '/admin/games/complete-sequence', { enabled: false })).status, 200)
+  assert.equal((await admin('PATCH', `/admin/games/${key}`, { enabled: false })).status, 400, 'the last game stays on')
+
+  assert.equal((await carer('GET', '/admin/games')).status, 403)
+  assert.equal((await carer('PATCH', `/admin/games/${key}`, { enabled: true })).status, 403)
+  assert.equal((await client()('PATCH', `/admin/games/${key}`, { enabled: true })).status, 401)
+})

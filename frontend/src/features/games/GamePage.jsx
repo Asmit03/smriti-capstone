@@ -6,6 +6,7 @@ import PlaceholderPage from '../misc/PlaceholderPage.jsx'
 import { usePatients } from '../patients/PatientContext.jsx'
 import { games } from './gameCatalog.js'
 import { playable } from './registry.js'
+import { useGamesOff } from './useGamesOff.js'
 
 // The same frame for every game: start screen -> the game -> finish screen. It also saves the result
 // to the profile that is playing (when a caregiver picked one on "Who is playing?").
@@ -18,6 +19,7 @@ export default function GamePage({ guest = false }) {
 
 function GameScreen({ gameKey, guest }) {
   const { active } = usePatients()
+  const off = useGamesOff()
   const entry = playable[gameKey]
   const info = games.find((g) => g.key === gameKey)
   const [phase, setPhase] = useState('intro') // intro | playing | done
@@ -30,6 +32,10 @@ function GameScreen({ gameKey, guest }) {
 
   if (!entry || !info) {
     return <PlaceholderPage title="This game is coming soon" text="We are still building it. Please pick another for now." />
+  }
+  // Only before the start: nobody is interrupted in the middle of a game.
+  if (phase === 'intro' && off?.includes(gameKey)) {
+    return <PlaceholderPage title="This game is resting" text="It is not available right now. Please pick another one." />
   }
   const { Component } = entry
 

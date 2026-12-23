@@ -7,6 +7,7 @@ import SignupPage from './features/auth/SignupPage.jsx'
 import ForgotPasswordPage from './features/auth/ForgotPasswordPage.jsx'
 import ResetPasswordPage from './features/auth/ResetPasswordPage.jsx'
 import VerifyEmailPage from './features/auth/VerifyEmailPage.jsx'
+import AdminPage from './features/admin/AdminPage.jsx'
 import ActivityPage from './features/activity/ActivityPage.jsx'
 import DashboardPage from './features/dashboard/DashboardPage.jsx'
 import GameChooserPage from './features/games/GameChooserPage.jsx'
@@ -57,7 +58,7 @@ export default function App() {
         </Route>
 
         <Route element={<RequireRole roles={['admin']} />}>
-          <Route path="/admin" element={<PlaceholderPage title="Admin area" text="Game catalog and user management will live here." />} />
+          <Route path="/admin" element={<AdminPage />} />
         </Route>
 
         <Route path="*" element={<PlaceholderPage title="Page not found" text="That page does not exist." />} />

@@ -102,6 +102,9 @@ Gmail steps (free, roughly 500 emails a day; confirm the current limit with Goog
 | `GET/POST /api/v1/patients/:id/memories` | Caregiver only: list memories (`title`, `text`, `photoUrl`) / add one (`title`, `text`, and `photo` as base64 JPEG up to 400 KB; max 20) |
 | `PUT/DELETE /api/v1/patients/:id/memories/:memoryId` | Caregiver only: edit (without `photo`, the old one stays) / delete for good |
 | `GET /api/v1/patients/:id/memories/:memoryId/photo` | Caregiver only: the picture itself, never cached |
+| `GET /api/v1/games` | Public: keys of the games an admin switched off (`{ off: [] }`) |
+| `GET /api/v1/admin/games` | Admin only: every game with its on/off state, and the last 20 changes |
+| `PATCH /api/v1/admin/games/:gameKey` | Admin only: `{ enabled }`. Written to the audit log. The last game cannot be switched off |
 | `GET /api/v1/me` | Who am I (also used to restore the session on refresh) |
 | `PATCH /api/v1/me` | Update display name and preferences (sound, text size, contrast, motion) |
 
