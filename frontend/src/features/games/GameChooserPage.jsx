@@ -3,10 +3,12 @@ import { Button } from '../../components/ui.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { usePatients } from '../patients/PatientContext.jsx'
 import { games } from './gameCatalog.js'
+import { useSuggestion } from './useSuggestion.js'
 
 export default function GameChooserPage() {
   const { user, logout, updatePreferences } = useAuth()
   const { active, select } = usePatients()
+  const { suggestion, respond } = useSuggestion(active?.id)
   const navigate = useNavigate()
   // Remembered per person on the server, so it is the same on any device.
   const sound = user.preferences.sound
@@ -33,11 +35,27 @@ export default function GameChooserPage() {
         <h1 className="text-4xl font-bold">What would you like to play?</h1>
         <p className="mt-2 text-xl text-ink-soft">Pick anything you like. You can stop whenever you want.</p>
 
-        <div className="mt-6 flex items-center gap-4 rounded-card bg-brand-50 p-5 ring-1 ring-brand-100">
-          <span className="text-4xl" aria-hidden>💡</span>
-          <p className="flex-1 text-lg"><strong>Today's idea:</strong> Picture Matching. A short and friendly one.</p>
-          <Button to="/play/picture-matching">Try it</Button>
+        {/* A profile gets an idea from its own play history. Someone with their own account has no history yet. */}
+        <div aria-live="polite">
+          {active && suggestion && (
+            <div className="mt-6 flex flex-wrap items-center gap-4 rounded-card bg-brand-50 p-5 ring-1 ring-brand-100">
+              <span className="text-4xl" aria-hidden>{suggestion.icon}</span>
+              <div className="min-w-56 flex-1 text-lg">
+                <p>{suggestion.reason}</p>
+                <p className="mt-1"><strong>Today's idea:</strong> {suggestion.name} ({suggestion.levelName})</p>
+              </div>
+              <Button to={`/play/${suggestion.gameKey}?level=${suggestion.level}`} onClick={() => respond('accepted')}>Try it</Button>
+              <Button variant="secondary" onClick={() => respond('declined')}>Not today</Button>
+            </div>
+          )}
         </div>
+        {!active && (
+          <div className="mt-6 flex items-center gap-4 rounded-card bg-brand-50 p-5 ring-1 ring-brand-100">
+            <span className="text-4xl" aria-hidden>💡</span>
+            <p className="flex-1 text-lg"><strong>Today's idea:</strong> Picture Matching. A short and friendly one.</p>
+            <Button to="/play/picture-matching">Try it</Button>
+          </div>
+        )}
 
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           {playable.map((g) => (

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui.jsx'
 import { api } from '../../lib/api.js'
 import PlaceholderPage from '../misc/PlaceholderPage.jsx'
@@ -21,7 +21,9 @@ function GameScreen({ gameKey, guest }) {
   const entry = playable[gameKey]
   const info = games.find((g) => g.key === gameKey)
   const [phase, setPhase] = useState('intro') // intro | playing | done
-  const [level, setLevel] = useState(1)
+  const [params] = useSearchParams()
+  // A suggestion links here with ?level=2; it is only preselected, the person can still change it.
+  const [level, setLevel] = useState(() => entry?.levels.find((l) => l.level === Number(params.get('level')))?.level || 1)
   const [run, setRun] = useState(0)
   const [result, setResult] = useState(null)
   const [saveState, setSaveState] = useState('') // '' | saved | failed

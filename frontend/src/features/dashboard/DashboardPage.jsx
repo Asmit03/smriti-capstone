@@ -3,10 +3,11 @@ import { Card, Button } from '../../components/ui.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { usePatients } from '../patients/PatientContext.jsx'
 import { api } from '../../lib/api.js'
+import { useSuggestion } from '../games/useSuggestion.js'
 import CaregiverShell from './CaregiverShell.jsx'
 
 // Reminders and memory prompts below are still sample data (those modules are not built yet).
-// The summary numbers and the weekly chart come from the games the patient actually played.
+// The summary numbers, the weekly chart and the suggestion come from the games the patient actually played.
 const tints = ['bg-brand-100', 'bg-sun-100', 'bg-sky-100', 'bg-berry-100']
 
 function buildStats(summary) {
@@ -37,6 +38,7 @@ export default function DashboardPage() {
   const [viewId, setViewId] = useState('')
   const viewing = patients?.find((p) => p.id === viewId) || patients?.[0]
   const viewingId = viewing?.id
+  const { suggestion } = useSuggestion(viewingId)
   // The summary remembers which profile it belongs to, so switching profiles never shows the old numbers.
   const [loaded, setLoaded] = useState({ id: null, summary: null })
   const summary = viewingId && loaded.id === viewingId ? loaded.summary : null
@@ -122,12 +124,18 @@ export default function DashboardPage() {
 
           <Card>
             <h2 className="text-xl font-bold">Suggested for today</h2>
-            <p className="mt-3 text-ink-soft">“A short activity is available whenever they feel like it.”</p>
-            <div className="mt-4 flex items-center gap-3 rounded-2xl bg-brand-50 p-4">
-              <span className="text-3xl" aria-hidden>🃏</span>
-              <div><div className="font-bold">Picture Matching</div><div className="text-sm text-ink-soft">A gentle one to start with</div></div>
-            </div>
-            <p className="mt-3 text-xs text-ink-soft">Based on recent activity only. Not a health assessment.</p>
+            {suggestion ? (
+              <>
+                <div className="mt-4 flex items-center gap-3 rounded-2xl bg-brand-50 p-4">
+                  <span className="text-3xl" aria-hidden>{suggestion.icon}</span>
+                  <div><div className="font-bold">{suggestion.name}</div><div className="text-sm text-ink-soft">Level: {suggestion.levelName}</div></div>
+                </div>
+                <p className="mt-3 text-sm text-ink-soft">{viewing.displayName} will see: “{suggestion.reason}”</p>
+                <p className="mt-3 text-xs text-ink-soft">Rule {suggestion.ruleId}. Based on recent activity only. Not a health assessment.</p>
+              </>
+            ) : (
+              <p className="mt-3 text-ink-soft">{viewing && suggestion === undefined ? 'Loading...' : 'No suggestion right now. Any game can still be chosen.'}</p>
+            )}
           </Card>
 
           <Card className="xl:col-span-2">

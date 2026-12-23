@@ -11,6 +11,8 @@ import { PatientProfile } from '../src/models/PatientProfile.js'
 import { GameSession } from '../src/models/GameSession.js'
 import { mailer } from '../src/lib/mailer.js'
 import { buildSummary } from '../src/lib/summary.js'
+import { buildSuggestion, REASONS } from '../src/lib/suggestion.js'
+import { SuggestionResponse } from '../src/models/SuggestionResponse.js'
 
 mailer.send = async () => {} // no real email in tests
 
@@ -161,6 +163,86 @@ test('buildSummary uses the browser time zone for "today"', () => {
   assert.equal(buildSummary(sessions, now, 0).days.at(-1).date, '2026-12-10')
   assert.equal(buildSummary(sessions, now, -330).days.at(-1).date, '2026-12-11')
   assert.equal(buildSummary(sessions, now, -330).days.at(-1).count, 1)
+})
+
+// One past game for the rule tests; lists are newest first.
+const played = (gameKey, level, accuracy, over = {}) => ({ gameKey, level, outcome: 'completed', metrics: { attempts: 5, accuracy, hintsUsed: 0, skips: 0, ...over.metrics }, ...(over.outcome && { outcome: over.outcome }) })
+const pick = (s) => s && [s.ruleId, s.gameKey, s.level]
+
+test('suggestion rules: each rule picks the expected game and level', () => {
+  const io = 'identify-object'
+  const easy = played(io, 1, 0.9)
+  const tough = played(io, 2, 0.4)
+  assert.deepEqual(pick(buildSuggestion([])), ['R-05', 'picture-matching', 1])
+  assert.deepEqual(pick(buildSuggestion([easy, easy, easy])), ['R-01', io, 2])
+  assert.deepEqual(pick(buildSuggestion([tough, tough])), ['R-02', io, 1])
+  assert.deepEqual(pick(buildSuggestion([played(io, 1, 0.4), played(io, 1, 0.4)])), ['R-02', io, 1], 'never below level 1')
+  assert.deepEqual(pick(buildSuggestion([played(io, 3, 0.7, { outcome: 'stopped' })])), ['R-04', io, 2])
+  assert.deepEqual(pick(buildSuggestion([easy, easy])), ['R-06', 'picture-matching', 1], 'two games are not enough to step up')
+  const top = played(io, 3, 1)
+  assert.equal(buildSuggestion([top, top, top]).ruleId, 'R-06', 'there is no level above 3')
+  const hinted = played(io, 1, 0.9, { metrics: { hintsUsed: 2 } })
+  assert.equal(buildSuggestion([easy, hinted, easy]).ruleId, 'R-06', 'several hints means no step up')
+})
+
+test('suggestion rules: the game played longest ago comes back at the level last played', () => {
+  const s = [played('complete-sequence', 1, 0.7), played('identify-object', 1, 0.7), played('picture-matching', 2, 0.5)]
+  assert.deepEqual(pick(buildSuggestion(s)), ['R-06', 'picture-matching', 2])
+})
+
+test('suggestion rules: Picture Matching allows for the normal misses of a memory game', () => {
+  const s = played('picture-matching', 1, 0.45)
+  assert.notEqual(buildSuggestion([s, s]).ruleId, 'R-02')
+  const good = played('picture-matching', 1, 0.6)
+  assert.deepEqual(pick(buildSuggestion([good, good, good])), ['R-01', 'picture-matching', 2])
+})
+
+test('suggestion rules: a declined game is not offered, and declining all of them ends the suggestions', () => {
+  const easy = played('identify-object', 1, 0.9)
+  assert.deepEqual(pick(buildSuggestion([easy, easy, easy], ['identify-object'])), ['R-03', 'picture-matching', 1])
+  assert.equal(buildSuggestion([], ['picture-matching', 'identify-object', 'complete-sequence']), null)
+})
+
+test('suggestion reasons never use health or judging words', () => {
+  assert.equal(Object.values(REASONS).join(' ').match(/diagnos|declin|cure|treat|dementia|patient|score|wrong|fail/i), null)
+})
+
+test('the suggestion follows real play, and "Not today" moves on to another game', async () => {
+  const { api, id } = await caregiverWithPatient('g9@example.test')
+  const url = `/patients/${id}/suggestions`
+  for (let i = 0; i < 3; i++) {
+    await api('POST', `/patients/${id}/game-sessions`, session({ gameKey: 'identify-object', metrics: { attempts: 3, correct: 3, total: 3, durationSeconds: 60 } }))
+  }
+  const { suggestion } = (await api('GET', `${url}/current`)).body
+  assert.deepEqual(pick(suggestion), ['R-01', 'identify-object', 2])
+  assert.equal(suggestion.reason, REASONS['R-01'])
+
+  const answer = (s, response) => api('POST', `${url}/responses`, { ruleId: s.ruleId, gameKey: s.gameKey, level: s.level, response })
+  const r = await answer(suggestion, 'declined')
+  assert.equal(r.status, 201)
+  assert.deepEqual(pick(r.body.suggestion), ['R-03', 'picture-matching', 1])
+  await answer(r.body.suggestion, 'accepted')
+  assert.deepEqual(pick((await api('GET', `${url}/current`)).body.suggestion), ['R-03', 'picture-matching', 1], 'accepting does not hide a game')
+
+  await SuggestionResponse.collection.updateMany({}, { $set: { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) } })
+  assert.equal((await api('GET', `${url}/current`)).body.suggestion.ruleId, 'R-01', 'a day later the game can be offered again')
+})
+
+test('suggestions are private to the caregiver and bad answers are rejected', async () => {
+  const owner = await caregiverWithPatient('g10@example.test')
+  const other = await caregiverWithPatient('g11@example.test')
+  const url = `/patients/${owner.id}/suggestions`
+  const good = { ruleId: 'R-05', gameKey: 'picture-matching', level: 1, response: 'declined' }
+  assert.equal((await other.api('GET', `${url}/current`)).status, 404)
+  assert.equal((await other.api('POST', `${url}/responses`, good)).status, 404)
+  assert.equal((await client()('GET', `${url}/current`)).status, 401)
+  for (const bad of [{ ruleId: 'R-99' }, { gameKey: 'chess' }, { level: 4 }, { response: 'maybe' }, { extra: 1 }]) {
+    assert.equal((await owner.api('POST', `${url}/responses`, { ...good, ...bad })).status, 400)
+  }
+  assert.equal(await SuggestionResponse.countDocuments({ patientId: owner.id }), 0)
+  await owner.api('POST', `${url}/responses`, good)
+  await owner.api('DELETE', `/patients/${owner.id}`)
+  assert.equal(await SuggestionResponse.countDocuments({ patientId: owner.id }), 0, 'answers go with the profile')
 })
 
 test('deleting a profile deletes its play history', async () => {

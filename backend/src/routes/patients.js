@@ -5,9 +5,11 @@ import rateLimit from 'express-rate-limit'
 import { PatientProfile } from '../models/PatientProfile.js'
 import { audit } from '../models/AuditLog.js'
 import { requireAuth, requireRole, requireVerified } from '../middleware/auth.js'
-import { parse, createPatientSchema, updatePatientSchema, verifyPinSchema, createGameSessionSchema } from '../validators/auth.js'
+import { parse, createPatientSchema, updatePatientSchema, verifyPinSchema, createGameSessionSchema, suggestionResponseSchema } from '../validators/auth.js'
 import { GameSession } from '../models/GameSession.js'
+import { SuggestionResponse } from '../models/SuggestionResponse.js'
 import { buildSummary } from '../lib/summary.js'
+import { buildSuggestion, DECLINE_HOURS, RULE_VERSION, SUGGESTION_DAYS } from '../lib/suggestion.js'
 
 const router = Router()
 router.use('/patients', requireAuth, requireRole('caregiver'), requireVerified)
@@ -79,6 +81,7 @@ router.delete('/patients/:id', async (req, res) => {
     return res.status(403).json({ error: 'Only the caregiver who created this profile can delete it' })
   }
   await GameSession.deleteMany({ patientId: profile._id }) // their play history goes with the profile
+  await SuggestionResponse.deleteMany({ patientId: profile._id })
   await profile.deleteOne()
   await audit(req, { actorId: req.user._id, action: 'patient.delete', outcome: 'success', detail: profile._id.toString() })
   res.status(204).end()
@@ -130,6 +133,32 @@ router.get('/patients/:id/summary', async (req, res) => {
   const since = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000)
   const sessions = await GameSession.find({ patientId: profile._id, endedAt: { $gte: since } }).select('endedAt outcome metrics.durationSeconds')
   res.json({ summary: buildSummary(sessions, new Date(), tz) })
+})
+
+async function currentSuggestion(patientId) {
+  const hoursAgo = (h) => new Date(Date.now() - h * 60 * 60 * 1000)
+  const [sessions, declined] = await Promise.all([
+    GameSession.find({ patientId, endedAt: { $gte: hoursAgo(SUGGESTION_DAYS * 24) } }).sort({ endedAt: -1 }).select('gameKey level outcome metrics'),
+    SuggestionResponse.distinct('gameKey', { patientId, response: 'declined', createdAt: { $gte: hoursAgo(DECLINE_HOURS) } }),
+  ])
+  return buildSuggestion(sessions, declined)
+}
+
+// One optional idea for what to play next, with the rule and the plain-language reason behind it.
+router.get('/patients/:id/suggestions/current', async (req, res) => {
+  const profile = await loadMine(req, res)
+  if (!profile) return
+  res.json({ suggestion: await currentSuggestion(profile._id) })
+})
+
+// Stores "Try it" or "Not today" and answers with the next suggestion (null when there is nothing left to offer).
+router.post('/patients/:id/suggestions/responses', async (req, res) => {
+  const profile = await loadMine(req, res)
+  if (!profile) return
+  const data = parse(suggestionResponseSchema, req.body, res)
+  if (!data) return
+  await SuggestionResponse.create({ ...data, ruleVersion: RULE_VERSION, patientId: profile._id })
+  res.status(201).json({ suggestion: await currentSuggestion(profile._id) })
 })
 
 export default router
