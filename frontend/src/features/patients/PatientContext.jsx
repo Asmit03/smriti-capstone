@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { api } from '../../lib/api.js'
+import { sync } from '../../lib/offlineQueue.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 
 // The caregiver's patient profiles and which one is "playing" on this device right now.
@@ -36,6 +37,21 @@ export function PatientProvider({ children }) {
     }
     refresh().catch(() => setPatients([]))
   }, [authChecked, isCaregiver, refresh])
+
+  // Games finished without a connection wait on this device. Send them after sign-in, when the connection
+  // returns, and once a minute, because a server that was down gives no signal when it is back.
+  const caregiverId = isCaregiver ? user.id : null
+  useEffect(() => {
+    if (!caregiverId) return
+    const send = () => sync(caregiverId).catch(() => {}) // still on the device; tried again later
+    send()
+    window.addEventListener('online', send)
+    const timer = setInterval(send, 60_000)
+    return () => {
+      window.removeEventListener('online', send)
+      clearInterval(timer)
+    }
+  }, [caregiverId])
 
   const select = useCallback((id) => {
     setActiveId(id)

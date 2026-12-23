@@ -276,6 +276,8 @@ never store a clinical label or make an inference beyond activity behavior
 5. Prefer append-only events. For conflicting edits to reminders/memory items, use `updatedAt`/version and show a simple “newer change exists” prompt rather than silently overwriting.
 6. Show a plain sync state: “Saved on this device,” “Syncing,” “Synced,” or “Needs attention.” Never imply a local action reached a caregiver when offline.
 
+Built so far (`frontend/src/lib/offlineQueue.js`): finished games only. They are sent one by one to the normal `/patients/:id/game-sessions` route, which already ignores a repeated `clientEventId`, so there is no separate sync endpoint. A game the server refuses for good (invalid, or the profile is deleted or no longer shared) is dropped. The app shell is not cached, and reminder and suggestion actions are not queued.
+
 Do not promise background sync or local notifications on every browser/device; feature-detect and provide in-app fallback.
 
 ## 7. Security and privacy design checklist
