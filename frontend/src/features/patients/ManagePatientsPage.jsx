@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { Card, Button } from '../../components/ui.jsx'
 import { Field, FormError } from '../auth/FormParts.jsx'
 import CaregiverShell from '../dashboard/CaregiverShell.jsx'
+import { api } from '../../lib/api.js'
+import { useAuth } from '../auth/AuthContext.jsx'
 import { usePatients, AVATARS } from './PatientContext.jsx'
+import { JoinForm, SharePanel } from './SharePanel.jsx'
 
 function AvatarPicker({ value, onChange }) {
   return (
@@ -86,15 +89,28 @@ function ProfileForm({ profile, onDone }) {
 }
 
 export default function ManagePatientsPage() {
-  const { patients, remove } = usePatients()
-  const [editing, setEditing] = useState(null) // 'new' | profile id | null
+  const { user } = useAuth()
+  const { patients, remove, refresh } = usePatients()
+  const [editing, setEditing] = useState(null) // 'new' | 'join' | profile id | null
+  const [sharing, setSharing] = useState(null) // profile id | null
+  const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
   const confirmRemove = async (p) => {
-    if (!window.confirm(`Delete ${p.displayName}'s profile? This cannot be undone.`)) return
+    if (!window.confirm(`Delete ${p.displayName}'s profile for everyone who uses it? This cannot be undone.`)) return
     setError('')
     try { await remove(p.id) } catch (err) { setError(err.message) }
   }
+
+  const leave = async (p) => {
+    if (!window.confirm(`Stop caring for ${p.displayName} here? You will need a new invite to come back.`)) return
+    setError('')
+    try {
+      await api(`/patients/${p.id}/sharing/people/${user.id}`, { method: 'DELETE' })
+      await refresh()
+    } catch (err) { setError(err.message) }
+  }
+  const open = (what) => { setNotice(''); setSharing(null); setEditing(what) }
 
   return (
     <CaregiverShell>
@@ -103,9 +119,10 @@ export default function ManagePatientsPage() {
           <p className="text-ink-soft">Caregiver view</p>
           <h1 className="text-3xl font-bold">Patients</h1>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <Button variant="secondary" to="/who">Hand over to patient</Button>
-          {editing !== 'new' && <Button onClick={() => setEditing('new')}>+ Add a patient</Button>}
+          {editing !== 'join' && <Button variant="secondary" onClick={() => open('join')}>Enter an invite code</Button>}
+          {editing !== 'new' && <Button onClick={() => open('new')}>+ Add a patient</Button>}
         </div>
       </div>
       <p className="mt-2 max-w-2xl text-ink-soft">
@@ -115,6 +132,10 @@ export default function ManagePatientsPage() {
 
       <div className="mt-6 space-y-4">
         <FormError>{error}</FormError>
+        {notice && <p role="status" className="rounded-2xl bg-brand-100 px-4 py-3 font-bold">{notice}</p>}
+        {editing === 'join' && (
+          <Card><JoinForm onCancel={() => setEditing(null)} onDone={(name) => { setEditing(null); setNotice(`You can now open ${name}'s profile.`) }} /></Card>
+        )}
         {editing === 'new' && <Card><h2 className="mb-4 text-xl font-bold">New patient</h2><ProfileForm onDone={() => setEditing(null)} /></Card>}
 
         {patients === null && <p className="text-ink-soft">Loading...</p>}
@@ -126,15 +147,18 @@ export default function ManagePatientsPage() {
           <Card key={p.id}>
             {editing === p.id ? (
               <ProfileForm profile={p} onDone={() => setEditing(null)} />
+            ) : sharing === p.id ? (
+              <SharePanel profile={p} onClose={() => setSharing(null)} />
             ) : (
               <div className="flex flex-wrap items-center gap-4">
                 <span className="grid h-14 w-14 place-items-center rounded-full bg-sun-100 text-3xl" aria-hidden>{p.avatar}</span>
-                <div className="flex-1">
+                <div className="min-w-32 flex-1">
                   <div className="text-lg font-bold">{p.displayName}</div>
-                  <div className="text-sm text-ink-soft">{p.hasPin ? '🔒 PIN set' : 'No PIN'}</div>
+                  <div className="text-sm text-ink-soft">{p.hasPin ? '🔒 PIN set' : 'No PIN'}{!p.isOwner && ' · Shared with you'}</div>
                 </div>
-                <Button variant="secondary" className="!min-h-10 !px-4 text-sm" onClick={() => setEditing(p.id)}>Edit</Button>
-                <Button variant="secondary" className="!min-h-10 !px-4 text-sm" onClick={() => confirmRemove(p)}>Delete</Button>
+                <Button variant="secondary" className="!min-h-10 !px-4 text-sm" onClick={() => open(p.id)}>Edit</Button>
+                <Button variant="secondary" className="!min-h-10 !px-4 text-sm" onClick={() => { open(null); setSharing(p.id) }}>{p.isOwner ? 'Share' : 'Who has access'}</Button>
+                <Button variant="secondary" className="!min-h-10 !px-4 text-sm" onClick={() => (p.isOwner ? confirmRemove(p) : leave(p))}>{p.isOwner ? 'Delete' : 'Leave'}</Button>
               </div>
             )}
           </Card>

@@ -213,7 +213,7 @@ All routes are versioned under `/api/v1`. Validate JSON with a schema library (f
 | GET/PATCH | `/patients/:patientId` | patient self; linked caregiver scoped; admin limited | Read/update permitted profile fields. |
 | POST | `/patients/:patientId/consents` | authorized policy | Grant/withdraw consent; creates immutable record. |
 | POST | `/patients/:patientId/caregiver-links` | authorized policy | Create or invite link. |
-| PATCH | `/caregiver-links/:id` | authorized participants/admin policy | Accept, revoke, or change approved scope. |
+| PATCH | `/caregiver-links/:id` | authorized participants/admin policy | Accept, revoke, or change approved scope. Built as `/patients/:id/sharing/...` and `/patients/join`, with one-time codes. The `caregiverlinks` record also holds the consent, and access is all or nothing (no separate scopes). |
 | GET | `/games` | authenticated | Return active reviewed catalog, localized if available. |
 | POST | `/game-sessions/sync` | patient self / authorized client | Idempotently ingest one or batched offline events. |
 | GET | `/patients/:patientId/game-sessions` | patient self; linked caregiver `dashboard` scope | Paginated neutral history. |

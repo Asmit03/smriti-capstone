@@ -14,12 +14,13 @@ AI-based cognitive gaming and memory assistance platform for elderly dementia pa
 - Reminders: a caregiver sets them per patient (every day, some weekdays, or once). They appear on the patient's screen when due, with "Done", "Later" (30 minutes) and "Not today". In-app only: nothing is emailed or pushed, so they are not for medicines or anything urgent.
 - Memory prompts: a caregiver adds familiar photos with a name and a few kind words (up to 20 per patient). The patient looks at them one at a time from the game chooser; nothing is asked or scored. Photos are shrunk in the browser, stored in the database, visible only to that profile's caregivers, and erased when removed.
 - Activity page (`/caregiver/activity`): every game played, grouped by day, with the level, time taken and whether it was finished. No scores.
+- Sharing a patient with another caregiver (*Patients → Share*): the creator records who agreed and gets a one-time code that works for 48 hours. The other caregiver enters it under *Patients*. Access can be removed, or left, at any time and ends at once.
 - Admin area (`/admin`): switch a game off or on for everyone, with a list of recent changes. At least one game always stays on.
 - Comfort settings (`/caregiver/settings`): three text sizes, high contrast and less motion, on every screen including the games. Saved on the caregiver's account, so they apply to everyone that caregiver hands over to.
 - Suggested activity: simple visible rules pick a game and level from recent play, with a plain-language reason. The patient can choose "Try it" or "Not today" ([rules](docs/system-design.md#5-explainable-personalization-not-clinical-ai)).
 
 **Not built yet**
-- Inviting a second caregiver, linking a profile to a patient's own account, offline play, managing users or editing game pictures as an admin, comfort settings per patient, other languages. The "Sound" button is remembered, but there are no sounds yet.
+- Linking a profile to a patient's own account, offline play, managing users or editing game pictures as an admin, comfort settings per patient, other languages. The "Sound" button is remembered, but there are no sounds yet.
 
 Real verification emails need SMTP settings in `backend/.env` ([how](backend/README.md#email-verification-sending-real-email)). Without them the code is printed in the backend console, so everything still works for local demos.
 
@@ -130,7 +131,7 @@ Good to know: after the site has been idle, the first request can take a second 
 | Signup, login, logout | Caregiver/admin-assisted reset for people who lost access to their email |
 | **Sign in with Google** (needs a free Google Cloud client ID, see [backend/README.md](backend/README.md#google-sign-in-optional)) | Facebook/other providers |
 | **Forgot password** via an emailed one-time link | |
-| Session remembered for 7 days, survives refresh | Inviting a second caregiver to a profile, consent withdrawal |
+| Session remembered for 7 days, survives refresh | Patient or representative confirming consent on their own device |
 | **Patient profiles** created by caregivers, optional PIN | Linking a profile to its own patient account |
 | Name and settings saved per user | Admin screens (user list, disable account) |
 | Roles enforced by the API; login attempts rate-limited | Changing the email address of an account |

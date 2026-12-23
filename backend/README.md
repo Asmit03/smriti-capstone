@@ -102,6 +102,10 @@ Gmail steps (free, roughly 500 emails a day; confirm the current limit with Goog
 | `GET/POST /api/v1/patients/:id/memories` | Caregiver only: list memories (`title`, `text`, `photoUrl`) / add one (`title`, `text`, and `photo` as base64 JPEG up to 400 KB; max 20) |
 | `PUT/DELETE /api/v1/patients/:id/memories/:memoryId` | Caregiver only: edit (without `photo`, the old one stays) / delete for good |
 | `GET /api/v1/patients/:id/memories/:memoryId/photo` | Caregiver only: the picture itself, never cached |
+| `GET /api/v1/patients/:id/sharing` | Caregivers of this patient: who has access, and whether an invite is waiting |
+| `POST/DELETE /api/v1/patients/:id/sharing/invite` | Creator only: record the consent (`{ consentBy: patient or representative, confirmed: true }`) and return a one-time code / cancel it. Only a hash of the code is stored |
+| `POST /api/v1/patients/join` | Caregiver: use an invite `{ code }` (rate-limited, 10 tries per 15 min per client) |
+| `DELETE /api/v1/patients/:id/sharing/people/:userId` | Creator removes a caregiver, or a caregiver leaves. Access ends at once |
 | `GET /api/v1/games` | Public: keys of the games an admin switched off (`{ off: [] }`) |
 | `GET /api/v1/admin/games` | Admin only: every game with its on/off state, and the last 20 changes |
 | `PATCH /api/v1/admin/games/:gameKey` | Admin only: `{ enabled }`. Written to the audit log. The last game cannot be switched off |

@@ -8,17 +8,20 @@ import { parse, createPatientSchema, updatePatientSchema, verifyPinSchema, creat
 import { GameSession } from '../models/GameSession.js'
 import { gamesOff } from '../models/GameSetting.js'
 import { SuggestionResponse } from '../models/SuggestionResponse.js'
+import { CaregiverLink } from '../models/CaregiverLink.js'
 import { Reminder, ReminderEvent } from '../models/Reminder.js'
 import { MemoryItem } from '../models/MemoryItem.js'
 import { loadMine } from '../lib/loadMine.js'
 import memoryRoutes from './memories.js'
 import reminderRoutes from './reminders.js'
+import sharingRoutes from './sharing.js'
 import { buildSummary } from '../lib/summary.js'
 import { buildSuggestion, DECLINE_HOURS, RULE_VERSION, SUGGESTION_DAYS } from '../lib/suggestion.js'
 
 const router = Router()
 router.use('/patients', requireAuth, requireRole('caregiver'), requireVerified)
 // After the line above, so these have the same sign-in checks.
+router.use(sharingRoutes)
 router.use(reminderRoutes)
 router.use(memoryRoutes)
 
@@ -33,7 +36,7 @@ const pinLimiter = rateLimit({
 
 router.get('/patients', async (req, res) => {
   const list = await PatientProfile.find({ caregivers: req.user._id }).select('+pinHash').sort({ createdAt: 1 })
-  res.json({ patients: list.map((p) => p.toPublic(p.pinHash)) })
+  res.json({ patients: list.map((p) => p.toPublic(p.pinHash, req.user._id)) })
 })
 
 router.post('/patients', async (req, res) => {
@@ -50,7 +53,7 @@ router.post('/patients', async (req, res) => {
     createdBy: req.user._id,
   })
   await audit(req, { actorId: req.user._id, action: 'patient.create', outcome: 'success', detail: profile._id.toString() })
-  res.status(201).json({ patient: profile.toPublic(data.pin) })
+  res.status(201).json({ patient: profile.toPublic(data.pin, req.user._id) })
 })
 
 router.patch('/patients/:id', async (req, res) => {
@@ -64,7 +67,7 @@ router.patch('/patients/:id', async (req, res) => {
   else if (data.pin !== undefined) profile.pinHash = await bcrypt.hash(data.pin, 10)
   await profile.save()
   await audit(req, { actorId: req.user._id, action: 'patient.update', outcome: 'success', detail: profile._id.toString() })
-  res.json({ patient: profile.toPublic(profile.pinHash) })
+  res.json({ patient: profile.toPublic(profile.pinHash, req.user._id) })
 })
 
 // Only the caregiver who created the profile can delete it.
@@ -79,6 +82,7 @@ router.delete('/patients/:id', async (req, res) => {
   await ReminderEvent.deleteMany({ patientId: profile._id })
   await Reminder.deleteMany({ patientId: profile._id })
   await MemoryItem.deleteMany({ patientId: profile._id })
+  await CaregiverLink.deleteMany({ patientId: profile._id })
   await profile.deleteOne()
   await audit(req, { actorId: req.user._id, action: 'patient.delete', outcome: 'success', detail: profile._id.toString() })
   res.status(204).end()
