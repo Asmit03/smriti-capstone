@@ -9,6 +9,8 @@ import { createApp } from '../src/app.js'
 import bcrypt from 'bcryptjs'
 import { User } from '../src/models/User.js'
 import { PatientProfile } from '../src/models/PatientProfile.js'
+import { AuditLog } from '../src/models/AuditLog.js'
+import { CaregiverLink } from '../src/models/CaregiverLink.js'
 import { mailer } from '../src/lib/mailer.js'
 
 mailer.send = async () => {} // no real email in tests
@@ -124,11 +126,83 @@ test('deleting a profile is limited to the caregiver who created it', async () =
   await signup(owner, 'cg6@example.test')
   await signup(second, 'cg7@example.test')
   const id = (await owner('POST', '/patients', { displayName: 'Shared' })).body.patient.id
-  // Share directly in the database (the invite flow comes later).
+  // Share directly in the database (the invite has its own tests below).
   const sec = await User.findOne({ email: 'cg7@example.test' })
   await PatientProfile.updateOne({ _id: id }, { $addToSet: { caregivers: sec._id } })
 
   assert.equal((await second('GET', '/patients')).body.patients.length, 1)
   assert.equal((await second('DELETE', `/patients/${id}`)).status, 403)
   assert.equal((await owner('DELETE', `/patients/${id}`)).status, 204)
+})
+
+const agreed = { consentBy: 'representative', confirmed: true }
+
+test('sharing: consent, one-time code, full use of the profile, and access that ends at once', async () => {
+  const [owner, second, third] = [client(), client(), client()]
+  await signup(owner, 'own@example.test')
+  await signup(second, 'sec@example.test')
+  await signup(third, 'thi@example.test')
+  const { id } = (await owner('POST', '/patients', { displayName: 'Amma' })).body.patient
+  const url = `/patients/${id}/sharing`
+
+  assert.equal((await owner('POST', `${url}/invite`, { consentBy: 'patient' })).status, 400, 'agreement must be confirmed')
+  assert.equal((await owner('POST', `${url}/invite`, { confirmed: true })).status, 400, 'who agreed must be known')
+  const old = (await owner('POST', `${url}/invite`, agreed)).body.code
+  const { code, inviteExpiresAt } = (await owner('POST', `${url}/invite`, agreed)).body
+  assert.match(code, /^[A-Z2-9]{8}$/)
+  assert.ok(new Date(inviteExpiresAt) > new Date())
+  assert.equal(JSON.stringify(await CaregiverLink.find()).includes(code), false, 'the code itself is not stored')
+
+  assert.equal((await third('POST', '/patients/join', { code: old })).status, 400, 'a new code replaces the old one')
+  assert.equal((await owner('POST', '/patients/join', { code })).status, 400, 'the owner already has access')
+  const joined = await second('POST', '/patients/join', { code: ` ${code.slice(0, 4).toLowerCase()}-${code.slice(4)} ` })
+  assert.deepEqual([joined.status, joined.body.name], [201, 'Amma'])
+  assert.equal((await third('POST', '/patients/join', { code })).status, 400, 'a code works once')
+
+  const mine = (await second('GET', '/patients')).body.patients
+  assert.deepEqual(mine.map((p) => [p.displayName, p.isOwner]), [['Amma', false]])
+  assert.equal((await second('GET', `/patients/${id}/summary`)).status, 200)
+  assert.equal((await second('POST', `${url}/invite`, agreed)).status, 403, 'only the owner can share')
+  const view = (await second('GET', url)).body
+  const ownerRow = view.people.find((p) => p.isOwner)
+  const secondRow = view.people.find((p) => p.isYou)
+  assert.equal(view.people.length, 2)
+  assert.equal(secondRow.consentBy, 'representative')
+  assert.equal((await second('DELETE', `${url}/people/${ownerRow.id}`)).status, 403)
+  assert.equal((await owner('DELETE', `${url}/people/${ownerRow.id}`)).status, 400)
+  assert.equal((await third('GET', url)).status, 404)
+  assert.equal((await owner('DELETE', `${url}/people/not-an-id`)).status, 404)
+
+  assert.equal((await owner('DELETE', `${url}/people/${secondRow.id}`)).status, 204)
+  assert.equal((await second('GET', `/patients/${id}/summary`)).status, 404)
+  assert.equal((await second('GET', '/patients')).body.patients.length, 0)
+  const record = await CaregiverLink.findOne({ caregiverId: secondRow.id })
+  assert.deepEqual([record.status, record.consent.givenBy, Boolean(record.endedAt)], ['ended', 'representative', true])
+  for (const action of ['share.invite', 'share.accept', 'share.end']) assert.ok(await AuditLog.exists({ action, outcome: 'success', detail: id }), action)
+})
+
+test('sharing: cancelled and expired codes stop working, and a caregiver can leave', async () => {
+  const [owner, second] = [client(), client()]
+  await signup(owner, 'own2@example.test')
+  await signup(second, 'sec2@example.test')
+  const { id } = (await owner('POST', '/patients', { displayName: 'Koka' })).body.patient
+  const url = `/patients/${id}/sharing`
+  const invite = async () => (await owner('POST', `${url}/invite`, agreed)).body.code
+  const join = async (code) => (await second('POST', '/patients/join', { code })).status
+
+  const cancelled = await invite()
+  assert.equal((await owner('DELETE', `${url}/invite`)).body.inviteExpiresAt, null)
+  assert.equal(await join(cancelled), 400)
+
+  const expired = await invite()
+  await CaregiverLink.updateMany({ patientId: id, status: 'pending' }, { expiresAt: new Date(Date.now() - 1000) })
+  assert.equal(await join(expired), 400)
+
+  assert.equal(await join(await invite()), 201)
+  const me = (await second('GET', url)).body.people.find((p) => p.isYou)
+  assert.equal((await second('DELETE', `${url}/people/${me.id}`)).status, 204)
+  assert.equal((await second('GET', url)).status, 404)
+
+  assert.equal((await owner('DELETE', `/patients/${id}`)).status, 204)
+  assert.equal(await CaregiverLink.countDocuments({ patientId: id }), 0)
 })

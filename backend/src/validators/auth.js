@@ -111,6 +111,17 @@ export const suggestionResponseSchema = z
   })
   .strict()
 
+export const createInviteSchema = z
+  .object({
+    consentBy: z.enum(['patient', 'representative'], 'Please choose who agreed'),
+    confirmed: z.literal(true, 'Please confirm that they agreed'),
+  })
+  .strict()
+// Typed by hand, so spaces, dashes and small letters are all fine.
+export const joinSchema = z
+  .object({ code: z.string().max(40).transform((c) => c.toUpperCase().replace(/[^A-Z0-9]/g, '')).refine((c) => c.length === 8, 'The code has 8 letters and numbers') })
+  .strict()
+
 export const gameSettingSchema = z.object({ enabled: z.boolean() }).strict()
 
 const isTimezone = (tz) => {
