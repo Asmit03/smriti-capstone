@@ -92,6 +92,7 @@ Gmail steps (free, roughly 500 emails a day; confirm the current limit with Goog
 | `PATCH/DELETE /api/v1/patients/:id` | Caregiver only: edit (`pin: null` removes the PIN) / delete (only the creator). Another caregiver's profile answers 404 |
 | `POST /api/v1/patients/:id/verify-pin` | Check a profile's PIN for the shared-device screen (rate-limited, 10 tries per 15 min per client) |
 | `POST /api/v1/patients/:id/game-sessions` | Caregiver only: save one finished or stopped game (level, times, attempts, matches, hints). Safe to retry: the same `clientEventId` is stored once |
+| `GET /api/v1/patients/:id/game-sessions?before=` | Caregiver only: play history, newest first, 20 at a time. No scores |
 | `GET /api/v1/patients/:id/summary?tz=` | Caregiver only: last 7 days of participation (counts per day, finished, average time) for the dashboard. Neutral numbers only |
 | `GET /api/v1/patients/:id/suggestions/current` | Caregiver only: one suggested game and level, with its rule ID and plain-language reason (`null` when there is nothing to suggest) |
 | `POST /api/v1/patients/:id/suggestions/responses` | Caregiver only: store `accepted` or `declined` and return the next suggestion. A declined game is not suggested for 24 hours |

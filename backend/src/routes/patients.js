@@ -121,6 +121,31 @@ router.post('/patients/:id/game-sessions', async (req, res) => {
   res.status(201).json({ saved: true })
 })
 
+// Play history for the caregiver, newest first, one page at a time. Pass the last `endedAt` as `before` for the next page.
+const HISTORY_PAGE = 20
+router.get('/patients/:id/game-sessions', async (req, res) => {
+  const profile = await loadMine(req, res)
+  if (!profile) return
+  const before = req.query.before === undefined ? null : new Date(String(req.query.before))
+  if (before && Number.isNaN(before.getTime())) return res.status(400).json({ error: 'That date is not valid' })
+  const found = await GameSession.find({ patientId: profile._id, ...(before && { endedAt: { $lt: before } }) })
+    .sort({ endedAt: -1 })
+    .limit(HISTORY_PAGE + 1)
+    .select('gameKey level endedAt outcome metrics')
+  res.json({
+    sessions: found.slice(0, HISTORY_PAGE).map((s) => ({
+      id: s._id.toString(),
+      gameKey: s.gameKey,
+      level: s.level,
+      endedAt: s.endedAt,
+      outcome: s.outcome,
+      durationSeconds: s.metrics.durationSeconds,
+      hintsUsed: s.metrics.hintsUsed,
+    })),
+    more: found.length > HISTORY_PAGE,
+  })
+})
+
 // Last 7 days of participation for the dashboard. `tz` is the browser's Date.getTimezoneOffset().
 router.get('/patients/:id/summary', async (req, res) => {
   const profile = await loadMine(req, res)

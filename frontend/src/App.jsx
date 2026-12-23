@@ -7,6 +7,7 @@ import SignupPage from './features/auth/SignupPage.jsx'
 import ForgotPasswordPage from './features/auth/ForgotPasswordPage.jsx'
 import ResetPasswordPage from './features/auth/ResetPasswordPage.jsx'
 import VerifyEmailPage from './features/auth/VerifyEmailPage.jsx'
+import ActivityPage from './features/activity/ActivityPage.jsx'
 import DashboardPage from './features/dashboard/DashboardPage.jsx'
 import GameChooserPage from './features/games/GameChooserPage.jsx'
 import GamePage from './features/games/GamePage.jsx'
@@ -52,7 +53,7 @@ export default function App() {
           <Route path="/caregiver/reminders" element={<RemindersPage />} />
           <Route path="/caregiver/memories" element={<MemoriesPage />} />
           <Route path="/caregiver/settings" element={<SettingsPage />} />
-          <Route path="/caregiver/:section" element={<PlaceholderPage />} />
+          <Route path="/caregiver/activity" element={<ActivityPage />} />
         </Route>
 
         <Route element={<RequireRole roles={['admin']} />}>
