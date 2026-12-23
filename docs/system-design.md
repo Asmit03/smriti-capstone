@@ -181,6 +181,8 @@ Use references for ownership/cross-role relationships and embed small immutable 
 }
 ```
 
+**Reminders as built** (`backend/src/lib/reminders.js`): the schedule is `time` + `timezone` plus either `days` (weekdays, 0 = Sunday) or one `date`, instead of an `rrule`. Whether a reminder is due is worked out when it is asked for, so there is no stored `nextDueAt` and no background job. The patient's answers are in `reminderevents`, one per reminder per local day (unique index), instead of `lastAction`. Changing the time starts the schedule again from that moment.
+
 ### 3.3 Relationship view
 
 ```mermaid

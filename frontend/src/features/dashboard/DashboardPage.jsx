@@ -4,28 +4,25 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { usePatients } from '../patients/PatientContext.jsx'
 import { api } from '../../lib/api.js'
 import { useSuggestion } from '../games/useSuggestion.js'
+import PatientSelect from '../patients/PatientSelect.jsx'
+import { useReminders } from '../reminders/useReminders.js'
+import { formatTime, STATES } from '../reminders/format.js'
 import CaregiverShell from './CaregiverShell.jsx'
 
-// Reminders and memory prompts below are still sample data (those modules are not built yet).
-// The summary numbers, the weekly chart and the suggestion come from the games the patient actually played.
+// Memory prompts below are still sample data (that module is not built yet). Everything else is real: the
+// numbers, chart and suggestion come from the games the patient played, and the reminders from their answers.
 const tints = ['bg-brand-100', 'bg-sun-100', 'bg-sky-100', 'bg-berry-100']
 
-function buildStats(summary) {
+function buildStats(summary, reminders) {
+  const week = reminders?.week
   const diff = summary.thisWeek - summary.lastWeek
   return [
     { label: 'Activities this week', value: String(summary.thisWeek), note: summary.lastWeek ? `${diff >= 0 ? '+' : ''}${diff} from last week` : 'Played in the last 7 days' },
     { label: 'Finished to the end', value: `${summary.completed} of ${summary.thisWeek}`, note: 'Stopping early is perfectly fine' },
     { label: 'Average time', value: !summary.thisWeek ? '-' : summary.averageSeconds < 60 ? 'Under a minute' : `${Math.round(summary.averageSeconds / 60)} min`, note: 'Per activity' },
-    { label: 'Reminders done', value: '12 of 14', note: 'Sample data', sample: true },
+    { label: 'Reminders done', value: week?.total ? `${week.done} of ${week.total}` : '-', note: 'In the last 7 days' },
   ]
 }
-
-const reminders = [
-  { time: '8:00 AM', title: 'Have a glass of water', state: 'Done' },
-  { time: '10:30 AM', title: 'Short walk in the garden', state: 'Done' },
-  { time: '1:00 PM', title: 'Lunch with family', state: 'Upcoming' },
-  { time: '6:00 PM', title: 'Call Meena', state: 'Upcoming' },
-]
 
 const memories = [
   { icon: '👵', title: 'Grandchildren at Bihu', text: 'Photo prompt, shown on Tuesdays' },
@@ -51,7 +48,9 @@ export default function DashboardPage() {
       .catch(() => !cancelled && setLoaded({ id: viewingId, summary: null }))
     return () => { cancelled = true }
   }, [viewingId])
-  const stats = summary ? buildStats(summary) : []
+  const { data: reminders } = useReminders(viewingId)
+  const todays = reminders?.reminders.filter((r) => r.today) || []
+  const stats = summary ? buildStats(summary, reminders) : []
   const maxDay = summary ? Math.max(1, ...summary.days.map((d) => d.count)) : 1
   return (
     <CaregiverShell>
@@ -62,20 +61,7 @@ export default function DashboardPage() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {viewing ? (
-              <label className="flex items-center gap-3 rounded-full bg-white py-2 pl-2 pr-5 ring-1 ring-sand">
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-sun-100 text-xl" aria-hidden>{viewing.avatar}</span>
-                <span className="leading-tight">
-                  <span className="block text-sm text-ink-soft">Showing</span>
-                  <select
-                    aria-label="Patient"
-                    value={viewing.id}
-                    onChange={(e) => setViewId(e.target.value)}
-                    className="bg-transparent font-bold"
-                  >
-                    {patients.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
-                  </select>
-                </span>
-              </label>
+              <PatientSelect patients={patients} viewing={viewing} onChange={setViewId} />
             ) : (
               patients && <Button variant="secondary" to="/caregiver/patients">+ Add a patient</Button>
             )}
@@ -140,17 +126,20 @@ export default function DashboardPage() {
 
           <Card className="xl:col-span-2">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold">Today's reminders <span className="ml-2 rounded-full bg-sand px-2 py-0.5 text-xs font-bold text-ink-soft">Sample</span></h2>
-              <Button variant="secondary" className="!min-h-10 !px-4 text-sm">+ Add reminder</Button>
+              <h2 className="text-xl font-bold">Today's reminders</h2>
+              {viewing && <Button variant="secondary" className="!min-h-10 !px-4 text-sm" to={`/caregiver/reminders?patient=${viewing.id}`}>Manage reminders</Button>}
             </div>
+            {todays.length === 0 && (
+              <p className="mt-4 text-ink-soft">
+                {viewing && reminders === undefined ? 'Loading...' : reminders === null ? 'We could not load the reminders. We will try again in a minute.' : 'Nothing for today.'}
+              </p>
+            )}
             <ul className="mt-4 divide-y divide-sand">
-              {reminders.map((r) => (
-                <li key={r.title} className="flex items-center gap-4 py-3">
-                  <span className="w-20 text-sm font-bold text-ink-soft">{r.time}</span>
-                  <span className="flex-1 font-bold">{r.title}</span>
-                  <span className={`rounded-full px-3 py-1 text-sm font-bold ${r.state === 'Done' ? 'bg-brand-100 text-brand-700' : 'bg-sun-100 text-ink'}`}>
-                    {r.state === 'Done' ? '✓ ' : ''}{r.state}
-                  </span>
+              {todays.map((r) => (
+                <li key={r.id} className="flex items-center gap-4 py-3">
+                  <span className="w-20 shrink-0 text-sm font-bold text-ink-soft">{formatTime(r.time)}</span>
+                  <span className="min-w-0 flex-1 font-bold break-words">{r.title}</span>
+                  <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ${STATES[r.today.state].tint}`}>{STATES[r.today.state].label}</span>
                 </li>
               ))}
             </ul>

@@ -1,6 +1,5 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
-import mongoose from 'mongoose'
 import rateLimit from 'express-rate-limit'
 import { PatientProfile } from '../models/PatientProfile.js'
 import { audit } from '../models/AuditLog.js'
@@ -8,11 +7,15 @@ import { requireAuth, requireRole, requireVerified } from '../middleware/auth.js
 import { parse, createPatientSchema, updatePatientSchema, verifyPinSchema, createGameSessionSchema, suggestionResponseSchema } from '../validators/auth.js'
 import { GameSession } from '../models/GameSession.js'
 import { SuggestionResponse } from '../models/SuggestionResponse.js'
+import { Reminder, ReminderEvent } from '../models/Reminder.js'
+import { loadMine } from '../lib/loadMine.js'
+import reminderRoutes from './reminders.js'
 import { buildSummary } from '../lib/summary.js'
 import { buildSuggestion, DECLINE_HOURS, RULE_VERSION, SUGGESTION_DAYS } from '../lib/suggestion.js'
 
 const router = Router()
 router.use('/patients', requireAuth, requireRole('caregiver'), requireVerified)
+router.use(reminderRoutes) // after the line above, so reminders have the same sign-in checks
 
 // A 4-digit PIN has only 10,000 combinations, so guessing is limited per client.
 const pinLimiter = rateLimit({
@@ -22,20 +25,6 @@ const pinLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Too many PIN attempts. Please wait a few minutes and try again.' },
 })
-
-// Loads a profile the signed-in caregiver may access, or sends 404 (same answer whether it
-// does not exist or belongs to someone else, so ids can't be probed).
-async function loadMine(req, res) {
-  const { id } = req.params
-  const profile = mongoose.isValidObjectId(id)
-    ? await PatientProfile.findOne({ _id: id, caregivers: req.user._id }).select('+pinHash')
-    : null
-  if (!profile) {
-    res.status(404).json({ error: 'Profile not found' })
-    return null
-  }
-  return profile
-}
 
 router.get('/patients', async (req, res) => {
   const list = await PatientProfile.find({ caregivers: req.user._id }).select('+pinHash').sort({ createdAt: 1 })
@@ -82,6 +71,8 @@ router.delete('/patients/:id', async (req, res) => {
   }
   await GameSession.deleteMany({ patientId: profile._id }) // their play history goes with the profile
   await SuggestionResponse.deleteMany({ patientId: profile._id })
+  await ReminderEvent.deleteMany({ patientId: profile._id })
+  await Reminder.deleteMany({ patientId: profile._id })
   await profile.deleteOne()
   await audit(req, { actorId: req.user._id, action: 'patient.delete', outcome: 'success', detail: profile._id.toString() })
   res.status(204).end()
