@@ -86,6 +86,13 @@ test('Identify the Object sessions are accepted and stored under their own game 
   assert.equal(Number(stored.metrics.accuracy.toFixed(2)), 0.71) // 5 right answers in 7 taps
 })
 
+test('Complete the Sequence sessions are accepted', async () => {
+  const { api, id } = await caregiverWithPatient('g1c@example.test')
+  const r = await api('POST', `/patients/${id}/game-sessions`, session({ gameKey: 'complete-sequence' }))
+  assert.equal(r.status, 201)
+  assert.equal(await GameSession.countDocuments({ patientId: id, gameKey: 'complete-sequence' }), 1)
+})
+
 test('sending the same session twice creates only one', async () => {
   const { api, id } = await caregiverWithPatient('g2@example.test')
   const s = session()

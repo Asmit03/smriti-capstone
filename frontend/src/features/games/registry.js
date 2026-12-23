@@ -2,6 +2,8 @@ import PictureMatching from './pictureMatching/PictureMatching.jsx'
 import { LEVELS } from './pictureMatching/logic.js'
 import IdentifyObject from './identifyObject/IdentifyObject.jsx'
 import { LEVELS as IDENTIFY_LEVELS } from './identifyObject/logic.js'
+import CompleteSequence from './completeSequence/CompleteSequence.jsx'
+import { LEVELS as SEQUENCE_LEVELS } from './completeSequence/logic.js'
 
 // Games that are actually playable. To add one: build a component that takes { level, onEnd(outcome, metrics) },
 // add it here, and add its key to GAME_KEYS in backend/src/models/GameSession.js. The shell in GamePage.jsx
@@ -24,5 +26,14 @@ export const playable = {
     finishText: (r) => (r.outcome === 'completed'
       ? `You named all ${r.metrics.total} pictures.`
       : `You named ${r.metrics.correct} of ${r.metrics.total} pictures. You can come back any time.`),
+  },
+  'complete-sequence': {
+    Component: CompleteSequence,
+    levels: Object.entries(SEQUENCE_LEVELS).map(([level, v]) => ({ level: Number(level), name: v.name, hint: v.hint })),
+    intro: 'You will see a row of pictures that repeats. Pick the one that comes next.',
+    levelQuestion: 'How many rows today?',
+    finishText: (r) => (r.outcome === 'completed'
+      ? `You finished all ${r.metrics.total} rows.`
+      : `You finished ${r.metrics.correct} of ${r.metrics.total} rows. You can come back any time.`),
   },
 }
