@@ -111,6 +111,8 @@ export const suggestionResponseSchema = z
   })
   .strict()
 
+export const gameSettingSchema = z.object({ enabled: z.boolean() }).strict()
+
 const isTimezone = (tz) => {
   try { return Boolean(new Intl.DateTimeFormat('en-US', { timeZone: tz })) } catch { return false }
 }

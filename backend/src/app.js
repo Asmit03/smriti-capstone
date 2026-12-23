@@ -3,6 +3,7 @@ import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
 import { config } from './config.js'
 import authRoutes from './routes/auth.js'
+import gameRoutes from './routes/games.js'
 import patientRoutes from './routes/patients.js'
 
 // Production: only CLIENT_ORIGIN. Development: also any localhost / 127.0.0.1 port, because Vite
@@ -42,6 +43,7 @@ export function createApp() {
 
   app.get('/api/v1/health', (req, res) => res.json({ ok: true }))
   app.use('/api/v1', authRoutes)
+  app.use('/api/v1', gameRoutes)
   app.use('/api/v1', patientRoutes)
 
   app.use((req, res) => res.status(404).json({ error: 'Not found' }))

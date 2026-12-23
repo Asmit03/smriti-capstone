@@ -228,6 +228,12 @@ test('suggestion rules: a declined game is not offered, and declining all of the
   assert.equal(buildSuggestion([], ['picture-matching', 'identify-object', 'complete-sequence']), null)
 })
 
+test('suggestion rules: a switched-off game is never offered, and does not count as turned down', () => {
+  const easy = played('identify-object', 1, 0.9)
+  assert.deepEqual(pick(buildSuggestion([easy, easy, easy], [], ['identify-object'])), ['R-06', 'picture-matching', 1])
+  assert.deepEqual(pick(buildSuggestion([], [], ['picture-matching'])), ['R-05', 'identify-object', 1])
+})
+
 test('suggestion reasons never use health or judging words', () => {
   assert.equal(Object.values(REASONS).join(' ').match(/diagnos|declin|cure|treat|dementia|patient|score|wrong|fail/i), null)
 })

@@ -5,6 +5,7 @@ import { usePatients } from '../patients/PatientContext.jsx'
 import { useMemories } from '../memories/useMemories.js'
 import DueReminders from '../reminders/DueReminders.jsx'
 import { games } from './gameCatalog.js'
+import { useGamesOff } from './useGamesOff.js'
 import { useSuggestion } from './useSuggestion.js'
 
 export default function GameChooserPage() {
@@ -12,11 +13,12 @@ export default function GameChooserPage() {
   const { active, select } = usePatients()
   const { suggestion, respond } = useSuggestion(active?.id)
   const { data: memories } = useMemories(active?.id)
+  const off = useGamesOff()
   const navigate = useNavigate()
   // Remembered per person on the server, so it is the same on any device.
   const sound = user.preferences.sound
   const toggleSound = () => updatePreferences({ sound: !sound }).catch(() => {})
-  const playable = games.filter((g) => g.status === 'mvp')
+  const playable = off ? games.filter((g) => g.status === 'mvp' && !off.includes(g.key)) : []
   const later = games.filter((g) => g.status !== 'mvp')
 
   return (
@@ -53,14 +55,15 @@ export default function GameChooserPage() {
             </div>
           )}
         </div>
-        {!active && (
+        {!active && playable[0] && (
           <div className="mt-6 flex items-center gap-4 rounded-card bg-brand-50 p-5 ring-1 ring-brand-100">
             <span className="text-4xl" aria-hidden>💡</span>
-            <p className="flex-1 text-lg"><strong>Today's idea:</strong> Picture Matching. A short and friendly one.</p>
-            <Button to="/play/picture-matching">Try it</Button>
+            <p className="flex-1 text-lg"><strong>Today's idea:</strong> {playable[0].name}. A short and friendly one.</p>
+            <Button to={`/play/${playable[0].key}`}>Try it</Button>
           </div>
         )}
 
+        {!off && <p className="mt-8 text-ink-soft">Loading...</p>}
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           {playable.map((g) => (
             <Link
