@@ -47,7 +47,7 @@ export default function WhoIsPlayingPage() {
 
   return (
     <div className="min-h-screen">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
+      <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-5">
         <Logo />
         <Button variant="secondary" to="/caregiver">Caregiver area</Button>
       </header>
@@ -60,7 +60,7 @@ export default function WhoIsPlayingPage() {
             <p className="mt-1 text-lg text-ink-soft">Please enter your 4-digit PIN</p>
             <div className="mt-5 flex justify-center gap-3" role="img" aria-label={`${pin.length} of 4 digits entered`}>
               {[0, 1, 2, 3].map((i) => (
-                <span key={i} className={`h-5 w-5 rounded-full ${i < pin.length ? 'bg-brand-600' : 'bg-sand'}`} />
+                <span key={i} className={`h-5 w-5 rounded-full ring-2 ring-sand ${i < pin.length ? 'bg-brand-600' : 'bg-sand'}`} />
               ))}
             </div>
             <div className="mt-4"><FormError>{error}</FormError></div>

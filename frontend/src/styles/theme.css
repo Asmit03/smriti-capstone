@@ -27,10 +27,28 @@
 }
 
 html { font-family: var(--font-sans); background: var(--color-cream); color: var(--color-ink); }
-body { margin: 0; font-size: 18px; line-height: 1.6; }
+body { margin: 0; font-size: 1.125rem; line-height: 1.6; }
 h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; }
 :focus-visible { outline: 3px solid var(--color-sun-500); outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* Comfort settings, set on <html> by AuthContext. Sizes are in rem, so one number scales the whole site. */
+html[data-text="large"] { font-size: 118%; }
+html[data-text="xlarge"] { font-size: 136%; }
+html[data-motion="less"] * { animation: none !important; transition: none !important; }
+html[data-contrast="high"] {
+  --color-cream: #ffffff;
+  --color-ink: #000000;
+  --color-ink-soft: #222222;
+  --color-brand-500: #14594a;
+  --color-brand-600: #0f4a3d;
+  --color-brand-700: #0a3a30;
+  --color-berry-500: #9b2743;
+  --color-sky-500: #1f5c8a;
+}
+html[data-contrast="high"] :is(.ring-sand, .ring-brand-100) { --tw-ring-color: #222222; }
+html[data-contrast="high"] :is(.border-sand, .divide-sand > *) { border-color: #222222; }
+html[data-contrast="high"] :focus-visible { outline-color: #000000; }

@@ -22,6 +22,16 @@ export function AuthProvider({ children }) {
     return () => { cancelled = true }
   }, [])
 
+  // Text size, contrast and motion are done in theme.css, from these attributes on <html>.
+  useEffect(() => {
+    const { textSize = 'normal', highContrast, reducedMotion } = user?.preferences || {}
+    Object.assign(document.documentElement.dataset, {
+      text: textSize,
+      contrast: highContrast ? 'high' : 'normal',
+      motion: reducedMotion ? 'less' : 'normal',
+    })
+  }, [user])
+
   const login = useCallback(async (email, password) => {
     const d = await api('/auth/login', { method: 'POST', body: { email, password } })
     setUser(d.user)
