@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import ReadAloud from '../../../components/ReadAloud.jsx'
 import { Button } from '../../../components/ui.jsx'
+import { useRightChime } from '../../../lib/sound.js'
 import { newGame, current, choose, next, hint, canHint, isComplete, totalQuestions } from './logic.js'
 
 // A row of pictures with an empty place at the end, and a few pictures to pick from. Calm by design: no
@@ -10,6 +12,7 @@ export default function CompleteSequence({ level, onEnd }) {
   const [hintsUsed, setHintsUsed] = useState(0)
   const [startedAt] = useState(() => Date.now()) // set once, when the game opens
   const ended = useRef(false)
+  useRightChime(game.answeredRight)
 
   const finish = (outcome, g, hints) => {
     if (ended.current) return
@@ -39,6 +42,7 @@ export default function CompleteSequence({ level, onEnd }) {
 
   if (isComplete(game)) return null
   const q = current(game)
+  const question = game.answeredRight ? `Yes, ${q.picture.label} comes next!` : 'What comes next?'
   const box = 'grid aspect-square place-items-center rounded-xl text-[2rem] leading-none sm:rounded-3xl sm:text-6xl'
 
   return (
@@ -62,8 +66,9 @@ export default function CompleteSequence({ level, onEnd }) {
       </ol>
 
       <h2 className="mt-8 text-3xl font-bold" aria-live="polite">
-        {game.answeredRight ? `Yes, ${q.picture.label} comes next!` : 'What comes next?'}
+        {question}
       </h2>
+      <ReadAloud className="mt-4" text={game.answeredRight ? question : `${q.shown.map((p) => p.label).join(', ')}. ${question} ${q.options.map((o) => o.label).join(', or ')}?`} />
 
       <div className="mt-6 flex flex-wrap justify-center gap-4">
         {q.options.map((o) => {

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import ReadAloud from '../../../components/ReadAloud.jsx'
 import { Button } from '../../../components/ui.jsx'
+import { useRightChime } from '../../../lib/sound.js'
 import { newGame, current, choose, next, hint, canHint, isComplete, totalQuestions } from './logic.js'
 
 // One picture at a time with a few names to pick from. Calm by design: no timer on screen, a wrong
@@ -10,6 +12,7 @@ export default function IdentifyObject({ level, onEnd }) {
   const [hintsUsed, setHintsUsed] = useState(0)
   const [startedAt] = useState(() => Date.now()) // set once, when the game opens
   const ended = useRef(false)
+  useRightChime(game.answeredRight)
 
   const finish = (outcome, g, hints) => {
     if (ended.current) return
@@ -39,6 +42,7 @@ export default function IdentifyObject({ level, onEnd }) {
 
   if (isComplete(game)) return null
   const q = current(game)
+  const question = game.answeredRight ? `Yes, that is ${q.picture.label}!` : 'What is this?'
 
   return (
     <div className="text-center">
@@ -51,8 +55,9 @@ export default function IdentifyObject({ level, onEnd }) {
       </div>
 
       <h2 className="mt-8 text-3xl font-bold">
-        {game.answeredRight ? `Yes, that is ${q.picture.label}!` : 'What is this?'}
+        {question}
       </h2>
+      <ReadAloud className="mt-4" text={game.answeredRight ? question : `${question} ${q.options.map((o) => o.label).join(', or ')}?`} />
 
       <div className="mx-auto mt-6 grid max-w-2xl gap-4 sm:grid-cols-2">
         {q.options.map((o) => {

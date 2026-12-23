@@ -1,5 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
+import ReadAloud from '../../components/ReadAloud.jsx'
 import { Button } from '../../components/ui.jsx'
+import { playChime } from '../../lib/sound.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { usePatients } from '../patients/PatientContext.jsx'
 import { useMemories } from '../memories/useMemories.js'
@@ -17,7 +19,10 @@ export default function GameChooserPage() {
   const navigate = useNavigate()
   // Remembered per person on the server, so it is the same on any device.
   const sound = user.preferences.sound
-  const toggleSound = () => updatePreferences({ sound: !sound }).catch(() => {})
+  const toggleSound = () => {
+    if (!sound) playChime('right') // so the person hears what was switched on
+    updatePreferences({ sound: !sound }).catch(() => {})
+  }
   const playable = off ? games.filter((g) => g.status === 'mvp' && !off.includes(g.key)) : []
   const later = games.filter((g) => g.status !== 'mvp')
 
@@ -40,6 +45,7 @@ export default function GameChooserPage() {
         {active && <DueReminders key={active.id} patientId={active.id} />}
         <h1 className="text-4xl font-bold">What would you like to play?</h1>
         <p className="mt-2 text-xl text-ink-soft">Pick anything you like. You can stop whenever you want.</p>
+        <ReadAloud className="mt-4" text={`What would you like to play? ${playable.map((g) => g.name).join(', or ')}. ${active && suggestion ? `${suggestion.reason} Today's idea: ${suggestion.name}, ${suggestion.levelName}.` : ''} Pick anything you like. You can stop whenever you want.`} />
 
         {/* A profile gets an idea from its own play history. Someone with their own account has no history yet. */}
         <div aria-live="polite">

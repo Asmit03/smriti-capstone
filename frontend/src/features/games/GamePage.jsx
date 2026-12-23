@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import ReadAloud from '../../components/ReadAloud.jsx'
 import { Button } from '../../components/ui.jsx'
 import { saveGame, SYNCED } from '../../lib/offlineQueue.js'
+import { playChime, unlockSound, useSoundOn } from '../../lib/sound.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import PlaceholderPage from '../misc/PlaceholderPage.jsx'
 import { usePatients } from '../patients/PatientContext.jsx'
@@ -21,6 +23,7 @@ export default function GamePage({ guest = false }) {
 function GameScreen({ gameKey, guest }) {
   const { user } = useAuth()
   const { active } = usePatients()
+  const soundOn = useSoundOn()
   const off = useGamesOff()
   const entry = playable[gameKey]
   const info = games.find((g) => g.key === gameKey)
@@ -47,8 +50,10 @@ function GameScreen({ gameKey, guest }) {
     return <PlaceholderPage title="This game is resting" text="It is not available right now. Please pick another one." />
   }
   const { Component } = entry
+  const intro = `${entry.intro} There is no hurry, and you can stop whenever you like.`
 
   const start = () => {
+    if (soundOn) unlockSound()
     setResult(null)
     setSaveState('')
     setRun((r) => r + 1)
@@ -73,6 +78,7 @@ function GameScreen({ gameKey, guest }) {
     }
     setResult({ id: body.clientEventId, outcome, metrics })
     setPhase('done')
+    if (soundOn && outcome === 'completed') playChime('done')
     save(body)
   }
 
@@ -100,7 +106,8 @@ function GameScreen({ gameKey, guest }) {
         {phase === 'intro' && (
           <div className="text-center">
             <h1 className="text-4xl font-bold">{info.name}</h1>
-            <p className="mx-auto mt-3 max-w-xl text-xl text-ink-soft">{entry.intro} There is no hurry, and you can stop whenever you like.</p>
+            <p className="mx-auto mt-3 max-w-xl text-xl text-ink-soft">{intro}</p>
+            <ReadAloud className="mt-4" text={`${info.name}. ${intro} ${entry.levelQuestion} ${entry.levels.map((l) => `${l.name}: ${l.hint}`).join('. ')}.`} />
             <div className="mt-8" role="radiogroup" aria-label={entry.levelQuestion}>
               <p className="mb-3 text-lg font-bold">{entry.levelQuestion}</p>
               <div className="flex flex-wrap justify-center gap-4">
