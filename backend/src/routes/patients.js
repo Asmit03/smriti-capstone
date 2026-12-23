@@ -8,14 +8,18 @@ import { parse, createPatientSchema, updatePatientSchema, verifyPinSchema, creat
 import { GameSession } from '../models/GameSession.js'
 import { SuggestionResponse } from '../models/SuggestionResponse.js'
 import { Reminder, ReminderEvent } from '../models/Reminder.js'
+import { MemoryItem } from '../models/MemoryItem.js'
 import { loadMine } from '../lib/loadMine.js'
+import memoryRoutes from './memories.js'
 import reminderRoutes from './reminders.js'
 import { buildSummary } from '../lib/summary.js'
 import { buildSuggestion, DECLINE_HOURS, RULE_VERSION, SUGGESTION_DAYS } from '../lib/suggestion.js'
 
 const router = Router()
 router.use('/patients', requireAuth, requireRole('caregiver'), requireVerified)
-router.use(reminderRoutes) // after the line above, so reminders have the same sign-in checks
+// After the line above, so these have the same sign-in checks.
+router.use(reminderRoutes)
+router.use(memoryRoutes)
 
 // A 4-digit PIN has only 10,000 combinations, so guessing is limited per client.
 const pinLimiter = rateLimit({
@@ -73,6 +77,7 @@ router.delete('/patients/:id', async (req, res) => {
   await SuggestionResponse.deleteMany({ patientId: profile._id })
   await ReminderEvent.deleteMany({ patientId: profile._id })
   await Reminder.deleteMany({ patientId: profile._id })
+  await MemoryItem.deleteMany({ patientId: profile._id })
   await profile.deleteOne()
   await audit(req, { actorId: req.user._id, action: 'patient.delete', outcome: 'success', detail: profile._id.toString() })
   res.status(204).end()
