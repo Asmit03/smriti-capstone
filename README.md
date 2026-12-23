@@ -18,10 +18,11 @@ AI-based cognitive gaming and memory assistance platform for elderly dementia pa
 - Sharing a patient with another caregiver (*Patients → Share*): the creator records who agreed and gets a one-time code that works for 48 hours. The other caregiver enters it under *Patients*. Access can be removed, or left, at any time and ends at once.
 - Admin area (`/admin`): switch a game off or on for everyone, with a list of recent changes. At least one game always stays on.
 - Comfort settings (`/caregiver/settings`): three text sizes, high contrast and less motion, on every screen including the games. Saved on the caregiver's account, so they apply to everyone that caregiver hands over to.
+- Sounds and reading aloud: a soft chime for a right answer and for finishing a game (never for a wrong answer), switched with the "Sound" button on the game chooser. "Read aloud" speaks the instructions when tapped, with an English voice installed on the device; without one the button is hidden.
 - Suggested activity: simple visible rules pick a game and level from recent play, with a plain-language reason. The patient can choose "Try it" or "Not today" ([rules](docs/system-design.md#5-explainable-personalization-not-clinical-ai)).
 
 **Not built yet**
-- Linking a profile to a patient's own account, opening the site without internet, managing users or editing game pictures as an admin, comfort settings per patient, other languages. The "Sound" button is remembered, but there are no sounds yet.
+- Linking a profile to a patient's own account, opening the site without internet, managing users or editing game pictures as an admin, comfort settings per patient, other languages.
 
 Real verification emails need SMTP settings in `backend/.env` ([how](backend/README.md#email-verification-sending-real-email)). Without them the code is printed in the backend console, so everything still works for local demos.
 

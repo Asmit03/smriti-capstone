@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import ReadAloud from '../../../components/ReadAloud.jsx'
 import { Button } from '../../../components/ui.jsx'
+import { useRightChime } from '../../../lib/sound.js'
 import { LEVELS, newGame, flip, resolve, needsResolve, isMatch, isComplete, hintPair, totalPairs } from './logic.js'
 
 // The board. Calm by design: no timer on screen, no "wrong" messages, nothing is ever lost.
@@ -10,6 +12,7 @@ export default function PictureMatching({ level, onEnd }) {
   const [hintsUsed, setHintsUsed] = useState(0)
   const [startedAt] = useState(() => Date.now()) // set once, when the game opens
   const ended = useRef(false)
+  useRightChime(game.matched.length)
   const columns = LEVELS[level].columns
 
   const finish = (outcome, g, hints) => {
@@ -65,6 +68,7 @@ export default function PictureMatching({ level, onEnd }) {
       <p className="text-center text-xl text-ink-soft" aria-live="polite">
         Pairs found: <strong className="text-ink">{found} of {totalPairs(game)}</strong>
       </p>
+      <p className="mt-3 text-center empty:hidden"><ReadAloud text="Turn over two cards at a time and find the ones that match." /></p>
 
       <div className="mx-auto mt-6 grid max-w-3xl gap-3 sm:gap-5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {game.cards.map((c) => {
