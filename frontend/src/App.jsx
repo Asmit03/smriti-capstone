@@ -15,6 +15,7 @@ import { PatientProvider } from './features/patients/PatientContext.jsx'
 import RequireActivePatient from './features/patients/RequireActivePatient.jsx'
 import WhoIsPlayingPage from './features/patients/WhoIsPlayingPage.jsx'
 import ManagePatientsPage from './features/patients/ManagePatientsPage.jsx'
+import RemindersPage from './features/reminders/RemindersPage.jsx'
 
 // To add a module: create src/features/<name>/, then add a <Route> below.
 // Swap a <PlaceholderPage /> for the real page once it exists.
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="/who" element={<WhoIsPlayingPage />} />
           <Route path="/caregiver/patients" element={<ManagePatientsPage />} />
           <Route path="/caregiver" element={<DashboardPage />} />
+          <Route path="/caregiver/reminders" element={<RemindersPage />} />
           <Route path="/caregiver/:section" element={<PlaceholderPage />} />
         </Route>
 

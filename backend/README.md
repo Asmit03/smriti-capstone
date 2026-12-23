@@ -95,6 +95,9 @@ Gmail steps (free, roughly 500 emails a day; confirm the current limit with Goog
 | `GET /api/v1/patients/:id/summary?tz=` | Caregiver only: last 7 days of participation (counts per day, finished, average time) for the dashboard. Neutral numbers only |
 | `GET /api/v1/patients/:id/suggestions/current` | Caregiver only: one suggested game and level, with its rule ID and plain-language reason (`null` when there is nothing to suggest) |
 | `POST /api/v1/patients/:id/suggestions/responses` | Caregiver only: store `accepted` or `declined` and return the next suggestion. A declined game is not suggested for 24 hours |
+| `GET/POST /api/v1/patients/:id/reminders` | Caregiver only: list reminders with today's state and a 7-day count / add one (`title`, `note`, `time`, `timezone`, and `days` or a single `date`; max 30) |
+| `PUT/DELETE /api/v1/patients/:id/reminders/:reminderId` | Caregiver only: edit / remove (archived, not erased) |
+| `POST /api/v1/patients/:id/reminders/:reminderId/action` | The patient's answer: `{ action: done, snooze or dismiss, day }`. Stored once per reminder per day; `409` if `day` is not today |
 | `GET /api/v1/me` | Who am I (also used to restore the session on refresh) |
 | `PATCH /api/v1/me` | Update display name and preferences (sound, text size, contrast, motion) |
 

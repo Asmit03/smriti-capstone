@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { usePatients } from '../patients/PatientContext.jsx'
+import DueReminders from '../reminders/DueReminders.jsx'
 import { games } from './gameCatalog.js'
 import { useSuggestion } from './useSuggestion.js'
 
@@ -32,6 +33,7 @@ export default function GameChooserPage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 pb-16">
+        {active && <DueReminders key={active.id} patientId={active.id} />}
         <h1 className="text-4xl font-bold">What would you like to play?</h1>
         <p className="mt-2 text-xl text-ink-soft">Pick anything you like. You can stop whenever you want.</p>
 

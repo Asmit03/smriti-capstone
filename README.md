@@ -11,10 +11,11 @@ AI-based cognitive gaming and memory assistance platform for elderly dementia pa
 - Patient profiles created by caregivers (picture, optional PIN) and a "Who is playing?" screen for a shared device.
 - **Picture Matching**, **Identify the Object** and **Complete the Sequence** (three levels each), playable signed in or as a public demo from the landing page. Results are saved per patient profile.
 - Caregiver dashboard with real activity numbers for the selected patient.
+- Reminders: a caregiver sets them per patient (every day, some weekdays, or once). They appear on the patient's screen when due, with "Done", "Later" (30 minutes) and "Not today". In-app only: nothing is emailed or pushed, so they are not for medicines or anything urgent.
 - Suggested activity: simple visible rules pick a game and level from recent play, with a plain-language reason. The patient can choose "Try it" or "Not today" ([rules](docs/system-design.md#5-explainable-personalization-not-clinical-ai)).
 
 **Still sample data or not built yet**
-- Dashboard reminders and memory prompts are sample data (those modules are not built).
+- Dashboard memory prompts are sample data (that module is not built).
 - Not built: inviting a second caregiver, linking a profile to a patient's own account, offline play, admin screens.
 
 Real verification emails need SMTP settings in `backend/.env` ([how](backend/README.md#email-verification-sending-real-email)). Without them the code is printed in the backend console, so everything still works for local demos.
@@ -71,7 +72,7 @@ Add `--remove` to take admin rights away (the account goes back to being a careg
 
 ### Games
 
-**Picture Matching** (three levels: 3, 4 or 6 pairs), **Identify the Object** (three levels: 3, 5 or 6 pictures, with 2, 3 or 4 names to choose from) and **Complete the Sequence** (three levels: 3, 4 or 6 rows, with 2, 3 or 4 pictures to choose from) are playable. All are calm by design: no timer, no "wrong" messages, a hint button, and "Stop for now" at any time. Each finished or stopped game is saved to the patient profile that was playing, and the caregiver dashboard shows real numbers from it (activities this week, finished, average time, per-day chart). Reminders and memory prompts on the dashboard are still sample data.
+**Picture Matching** (three levels: 3, 4 or 6 pairs), **Identify the Object** (three levels: 3, 5 or 6 pictures, with 2, 3 or 4 names to choose from) and **Complete the Sequence** (three levels: 3, 4 or 6 rows, with 2, 3 or 4 pictures to choose from) are playable. All are calm by design: no timer, no "wrong" messages, a hint button, and "Stop for now" at any time. Each finished or stopped game is saved to the patient profile that was playing, and the caregiver dashboard shows real numbers from it (activities this week, finished, average time, per-day chart). Memory prompts on the dashboard are still sample data.
 
 **Try without signing up:** the game cards on the landing page open a public demo (`/try/<game>`). It is fully playable but nothing is saved, and the finish screen invites the visitor to create an account. Games that are not built yet show "Coming soon" there.
 

@@ -110,6 +110,25 @@ export const suggestionResponseSchema = z
   })
   .strict()
 
+const isTimezone = (tz) => {
+  try { return Boolean(new Intl.DateTimeFormat('en-US', { timeZone: tz })) } catch { return false }
+}
+
+export const reminderSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Please say what the reminder is for').max(80),
+    note: z.string().trim().max(200).default(''),
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Please choose a time'),
+    timezone: z.string().max(64).refine(isTimezone, 'Unknown time zone'),
+    days: z.array(z.number().int().min(0).max(6)).max(7).default([]).transform((d) => [...new Set(d)].sort()),
+    date: z.iso.date('Please choose a date').nullable().default(null),
+  })
+  .strict()
+  .refine((r) => r.date || r.days.length, { message: 'Please choose at least one day', path: ['days'] })
+  .refine((r) => !(r.date && r.days.length), { message: 'Choose either repeating days or one date', path: ['date'] })
+
+export const reminderActionSchema = z.object({ action: z.enum(['done', 'dismiss', 'snooze']), day: z.iso.date() }).strict()
+
 export const verifyPinSchema = z.object({ pin: z.string().min(1).max(10) }).strict()
 
 // Returns { data } or sends a 400 and returns null.
