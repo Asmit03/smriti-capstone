@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui.jsx'
-import { api } from '../../lib/api.js'
+import { saveGame, SYNCED } from '../../lib/offlineQueue.js'
+import { useAuth } from '../auth/AuthContext.jsx'
 import PlaceholderPage from '../misc/PlaceholderPage.jsx'
 import { usePatients } from '../patients/PatientContext.jsx'
 import { games } from './gameCatalog.js'
@@ -18,6 +19,7 @@ export default function GamePage({ guest = false }) {
 }
 
 function GameScreen({ gameKey, guest }) {
+  const { user } = useAuth()
   const { active } = usePatients()
   const off = useGamesOff()
   const entry = playable[gameKey]
@@ -28,7 +30,14 @@ function GameScreen({ gameKey, guest }) {
   const [level, setLevel] = useState(() => entry?.levels.find((l) => l.level === Number(params.get('level')))?.level || 1)
   const [run, setRun] = useState(0)
   const [result, setResult] = useState(null)
-  const [saveState, setSaveState] = useState('') // '' | saved | failed
+  const [saveState, setSaveState] = useState('') // '' | saved | waiting | failed
+
+  useEffect(() => {
+    if (saveState !== 'waiting') return
+    const sent = (e) => e.detail.sent.includes(result?.id) && setSaveState('saved')
+    window.addEventListener(SYNCED, sent)
+    return () => window.removeEventListener(SYNCED, sent)
+  }, [saveState, result])
 
   if (!entry || !info) {
     return <PlaceholderPage title="This game is coming soon" text="We are still building it. Please pick another for now." />
@@ -48,15 +57,7 @@ function GameScreen({ gameKey, guest }) {
 
   const save = async (body) => {
     if (guest || !active) return // demo play, or a patient with their own account (no profile to save into yet)
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        await api(`/patients/${active.id}/game-sessions`, { method: 'POST', body })
-        return setSaveState('saved')
-      } catch {
-        // the same clientEventId makes a retry safe: it can never be stored twice
-      }
-    }
-    setSaveState('failed')
+    setSaveState(await saveGame(user.id, active.id, body))
   }
 
   const onEnd = (outcome, metrics) => {
@@ -70,7 +71,7 @@ function GameScreen({ gameKey, guest }) {
       outcome,
       metrics,
     }
-    setResult({ outcome, metrics })
+    setResult({ id: body.clientEventId, outcome, metrics })
     setPhase('done')
     save(body)
   }
@@ -131,6 +132,9 @@ function GameScreen({ gameKey, guest }) {
             <p className="mt-3 text-xl text-ink-soft">
               {entry.finishText(result)}
             </p>
+            {saveState === 'waiting' && (
+              <p role="status" className="mt-4 rounded-2xl bg-sky-100 px-4 py-3 text-base">Saved on this device. We will send it when the internet is back.</p>
+            )}
             {saveState === 'failed' && (
               <p role="status" className="mt-4 rounded-2xl bg-sun-100 px-4 py-3 text-base">We could not save this one, but it does not matter. You did great.</p>
             )}

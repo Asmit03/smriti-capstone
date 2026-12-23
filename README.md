@@ -10,6 +10,7 @@ AI-based cognitive gaming and memory assistance platform for elderly dementia pa
 - Accounts: caregiver signup and login, Google sign-in, forgot password (emailed reset link), email verification (6-digit code), sessions remembered for 7 days.
 - Patient profiles created by caregivers (picture, optional PIN) and a "Who is playing?" screen for a shared device.
 - **Picture Matching**, **Identify the Object** and **Complete the Sequence** (three levels each), playable signed in or as a public demo from the landing page. Results are saved per patient profile.
+- Lost connection: a game finished without internet is kept on that device and sent by itself when the connection returns, once, even after a refresh or restart. The site must already be open; it does not start without internet.
 - Caregiver dashboard with real activity numbers for the selected patient.
 - Reminders: a caregiver sets them per patient (every day, some weekdays, or once). They appear on the patient's screen when due, with "Done", "Later" (30 minutes) and "Not today". In-app only: nothing is emailed or pushed, so they are not for medicines or anything urgent.
 - Memory prompts: a caregiver adds familiar photos with a name and a few kind words (up to 20 per patient). The patient looks at them one at a time from the game chooser; nothing is asked or scored. Photos are shrunk in the browser, stored in the database, visible only to that profile's caregivers, and erased when removed.
@@ -20,7 +21,7 @@ AI-based cognitive gaming and memory assistance platform for elderly dementia pa
 - Suggested activity: simple visible rules pick a game and level from recent play, with a plain-language reason. The patient can choose "Try it" or "Not today" ([rules](docs/system-design.md#5-explainable-personalization-not-clinical-ai)).
 
 **Not built yet**
-- Linking a profile to a patient's own account, offline play, managing users or editing game pictures as an admin, comfort settings per patient, other languages. The "Sound" button is remembered, but there are no sounds yet.
+- Linking a profile to a patient's own account, opening the site without internet, managing users or editing game pictures as an admin, comfort settings per patient, other languages. The "Sound" button is remembered, but there are no sounds yet.
 
 Real verification emails need SMTP settings in `backend/.env` ([how](backend/README.md#email-verification-sending-real-email)). Without them the code is printed in the backend console, so everything still works for local demos.
 
@@ -98,7 +99,7 @@ Accounts and settings are stored in the shared database, so they are remembered 
 - Tests use their own databases (`smriti_test_*`, wiped on every run) on the same cluster and never touch `smriti`.
 - Memory photos are kept in the same database (400 KB each at most), so a few hundred photos use a noticeable part of the free 512 MB.
 - **Use sample data only.** Do not add real family photos while everyone on the team shares this database. Before any real pilot the team needs an approved hosting, backup and retention plan (see `docs/SRS.md`, section 9).
-- The app needs an internet connection to reach Atlas.
+- The app needs an internet connection to reach Atlas. Only finished games wait on the device when it drops; everything else shows an error.
 
 ## Deploy to Vercel (free)
 
