@@ -242,7 +242,15 @@ The recommendation engine adjusts the next activity’s presentation or suggeste
 | R-04 | Session ended early | Offer resume or an easier activity later. | “You can continue later, or choose a shorter activity.” |
 | R-05 | No activity for configurable period | Show optional gentle invitation. | “A short activity is available whenever you feel like it.” |
 
-Pseudocode:
+**As built** (`backend/src/lib/suggestion.js`, rule version 1):
+
+- R-01 and R-02 look at sessions of the same game and level as the latest one, from the last 7 days.
+- Picture Matching uses 60% and 30% instead of 80% and 50%, because turning over cards that do not match is a normal part of that game.
+- The games have no skip button, so R-03 uses "Not today" on a suggestion instead: one is enough, and that game is not suggested again for 24 hours. If every game is turned down, nothing more is suggested.
+- R-06 was added for when no other rule applies: the game played longest ago, with “Here is something a little different, if you feel like it.”
+- Suggestions are worked out when asked for. Only the answers ("Try it" or "Not today") are stored, in `suggestionresponses`, with the rule and its version.
+
+Original pseudocode:
 
 ```text
 recent = latest completed/started sessions for patient, bounded to 7 days
