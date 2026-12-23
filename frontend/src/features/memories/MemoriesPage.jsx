@@ -102,8 +102,8 @@ export default function MemoriesPage() {
         </div>
       </div>
       <p className="mt-2 max-w-2xl text-ink-soft">
-        Familiar faces and places, shown one at a time on the patient&apos;s own screen. Only you and the patient&apos;s
-        screen can see them. Please add only photos you are allowed to share.
+        Familiar faces and places, shown one at a time on the patient&apos;s own screen. Only the caregivers of this
+        profile and the patient&apos;s own screen can see them. Please add only photos you are allowed to share.
       </p>
 
       <div className="mt-6 space-y-4">
