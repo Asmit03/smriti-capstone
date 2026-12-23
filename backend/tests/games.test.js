@@ -156,6 +156,31 @@ test('summary counts this week, last week, completed, average minutes and per-da
   assert.equal(JSON.stringify(summary).match(/diagnos|decline|score/i), null)
 })
 
+test('play history is newest first, comes in pages and is private', async () => {
+  const { api, id } = await caregiverWithPatient('hist@example.test')
+  const at = (minutesAgo) => new Date(Date.now() - minutesAgo * 60_000)
+  await GameSession.insertMany(Array.from({ length: 23 }, (_, i) => ({
+    ...session({ level: i === 0 ? 3 : 1, startedAt: at(i + 3), endedAt: at(i + 1), outcome: i === 0 ? 'stopped' : 'completed' }),
+    patientId: id,
+    recordedBy: id,
+    metrics: { attempts: 8, correct: 4, total: 4, accuracy: 0.5, hintsUsed: 2, durationSeconds: 120 },
+  })))
+  const first = (await api('GET', `/patients/${id}/game-sessions`)).body
+  assert.equal(first.sessions.length, 20)
+  assert.equal(first.more, true)
+  const { id: _id, endedAt, ...newest } = first.sessions[0]
+  assert.deepEqual(newest, { gameKey: 'picture-matching', level: 3, outcome: 'stopped', durationSeconds: 120, hintsUsed: 2 }) // no scores
+  const second = (await api('GET', `/patients/${id}/game-sessions?before=${first.sessions[19].endedAt}`)).body
+  assert.equal(second.sessions.length, 3)
+  assert.equal(second.more, false)
+  assert.equal(new Set([...first.sessions, ...second.sessions].map((s) => s.id)).size, 23)
+
+  assert.equal((await api('GET', `/patients/${id}/game-sessions?before=yesterday`)).status, 400)
+  const other = await caregiverWithPatient('hist2@example.test')
+  assert.notEqual((await other.api('GET', `/patients/${id}/game-sessions`)).status, 200)
+  assert.equal((await client()('GET', `/patients/${id}/game-sessions`)).status, 401)
+})
+
 test('buildSummary uses the browser time zone for "today"', () => {
   // 23:30 UTC on 10 Dec is already 11 Dec in India (UTC+5:30, offset -330).
   const sessions = [{ endedAt: new Date('2026-12-10T23:30:00Z'), outcome: 'completed', metrics: { durationSeconds: 60 } }]

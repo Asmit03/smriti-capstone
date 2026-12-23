@@ -13,6 +13,7 @@ AI-based cognitive gaming and memory assistance platform for elderly dementia pa
 - Caregiver dashboard with real activity numbers for the selected patient.
 - Reminders: a caregiver sets them per patient (every day, some weekdays, or once). They appear on the patient's screen when due, with "Done", "Later" (30 minutes) and "Not today". In-app only: nothing is emailed or pushed, so they are not for medicines or anything urgent.
 - Memory prompts: a caregiver adds familiar photos with a name and a few kind words (up to 20 per patient). The patient looks at them one at a time from the game chooser; nothing is asked or scored. Photos are shrunk in the browser, stored in the database, visible only to that profile's caregivers, and erased when removed.
+- Activity page (`/caregiver/activity`): every game played, grouped by day, with the level, time taken and whether it was finished. No scores.
 - Comfort settings (`/caregiver/settings`): three text sizes, high contrast and less motion, on every screen including the games. Saved on the caregiver's account, so they apply to everyone that caregiver hands over to.
 - Suggested activity: simple visible rules pick a game and level from recent play, with a plain-language reason. The patient can choose "Try it" or "Not today" ([rules](docs/system-design.md#5-explainable-personalization-not-clinical-ai)).
 
