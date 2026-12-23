@@ -18,6 +18,7 @@ import ManagePatientsPage from './features/patients/ManagePatientsPage.jsx'
 import MemoriesPage from './features/memories/MemoriesPage.jsx'
 import MemoryViewPage from './features/memories/MemoryViewPage.jsx'
 import RemindersPage from './features/reminders/RemindersPage.jsx'
+import SettingsPage from './features/settings/SettingsPage.jsx'
 
 // To add a module: create src/features/<name>/, then add a <Route> below.
 // Swap a <PlaceholderPage /> for the real page once it exists.
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/caregiver" element={<DashboardPage />} />
           <Route path="/caregiver/reminders" element={<RemindersPage />} />
           <Route path="/caregiver/memories" element={<MemoriesPage />} />
+          <Route path="/caregiver/settings" element={<SettingsPage />} />
           <Route path="/caregiver/:section" element={<PlaceholderPage />} />
         </Route>
 

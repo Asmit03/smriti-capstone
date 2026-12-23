@@ -13,10 +13,11 @@ AI-based cognitive gaming and memory assistance platform for elderly dementia pa
 - Caregiver dashboard with real activity numbers for the selected patient.
 - Reminders: a caregiver sets them per patient (every day, some weekdays, or once). They appear on the patient's screen when due, with "Done", "Later" (30 minutes) and "Not today". In-app only: nothing is emailed or pushed, so they are not for medicines or anything urgent.
 - Memory prompts: a caregiver adds familiar photos with a name and a few kind words (up to 20 per patient). The patient looks at them one at a time from the game chooser; nothing is asked or scored. Photos are shrunk in the browser, stored in the database, visible only to that profile's caregivers, and erased when removed.
+- Comfort settings (`/caregiver/settings`): three text sizes, high contrast and less motion, on every screen including the games. Saved on the caregiver's account, so they apply to everyone that caregiver hands over to.
 - Suggested activity: simple visible rules pick a game and level from recent play, with a plain-language reason. The patient can choose "Try it" or "Not today" ([rules](docs/system-design.md#5-explainable-personalization-not-clinical-ai)).
 
 **Not built yet**
-- Inviting a second caregiver, linking a profile to a patient's own account, offline play, admin screens.
+- Inviting a second caregiver, linking a profile to a patient's own account, offline play, admin screens, comfort settings per patient, other languages. The "Sound" button is remembered, but there are no sounds yet.
 
 Real verification emails need SMTP settings in `backend/.env` ([how](backend/README.md#email-verification-sending-real-email)). Without them the code is printed in the backend console, so everything still works for local demos.
 

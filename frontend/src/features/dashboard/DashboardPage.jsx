@@ -84,11 +84,11 @@ export default function DashboardPage() {
           <p className="mt-4 rounded-2xl bg-sky-100 px-5 py-3 text-ink-soft">No activities in the last 7 days yet. A short game is always available from "Hand over to patient".</p>
         )}
 
-        <div className="mt-6 grid gap-6 xl:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
           <Card className="xl:col-span-2">
             <h2 className="text-xl font-bold">Activities this week</h2>
             <p className="text-sm text-ink-soft">Number of activities played each day</p>
-            <div className="mt-6 flex h-48 items-end gap-3">
+            <div className="mt-6 flex h-48 items-end gap-1 sm:gap-3">
               {(summary?.days || []).map((d) => (
                 <div key={d.date} className="flex h-full flex-1 flex-col items-center gap-2">
                   <div className="flex w-full flex-1 items-end">
@@ -99,7 +99,7 @@ export default function DashboardPage() {
                       aria-label={`${d.label}: ${d.count} activities`}
                     />
                   </div>
-                  <span className="text-sm font-bold text-ink-soft">{d.label}</span>
+                  <span className="text-xs font-bold text-ink-soft sm:text-sm">{d.label}</span>
                 </div>
               ))}
             </div>
@@ -122,7 +122,7 @@ export default function DashboardPage() {
           </Card>
 
           <Card className="xl:col-span-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-xl font-bold">Today's reminders</h2>
               {viewing && <Button variant="secondary" className="!min-h-10 !px-4 text-sm" to={`/caregiver/reminders?patient=${viewing.id}`}>Manage reminders</Button>}
             </div>
@@ -143,7 +143,7 @@ export default function DashboardPage() {
           </Card>
 
           <Card>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-xl font-bold">Memory prompts</h2>
               {viewing && <Button variant="secondary" className="!min-h-10 !px-4 text-sm" to={`/caregiver/memories?patient=${viewing.id}`}>Manage<span className="sr-only"> memories</span></Button>}
             </div>

@@ -11,6 +11,8 @@ const nav = [
   { label: 'Settings', to: '/caregiver/settings' },
 ]
 
+const linkClass = ({ isActive }) => `rounded-xl px-4 py-3 text-base font-bold ${isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-soft hover:bg-sand/60'}`
+
 // Sidebar + content frame shared by every caregiver page.
 export default function CaregiverShell({ children }) {
   const { user, logout } = useAuth()
@@ -26,7 +28,7 @@ export default function CaregiverShell({ children }) {
               key={n.label}
               to={n.to}
               end
-              className={({ isActive }) => `rounded-xl px-4 py-3 text-base font-bold ${isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-soft hover:bg-sand/60'}`}
+              className={linkClass}
             >
               {n.label}
             </NavLink>
@@ -37,7 +39,14 @@ export default function CaregiverShell({ children }) {
           <Button variant="secondary" className="!min-h-10 w-full !px-4 text-sm" onClick={signOut}>Sign out</Button>
         </div>
       </aside>
-      <main className="flex-1 px-6 py-8 lg:px-10">{children}</main>
+      <main className="min-w-0 flex-1 px-6 py-8 lg:px-10">
+        {/* Phones and small tablets have no room for the sidebar. */}
+        <nav className="mb-6 flex flex-wrap items-center gap-1 border-b border-sand pb-4 lg:hidden" aria-label="Caregiver">
+          {nav.map((n) => <NavLink key={n.label} to={n.to} end className={(s) => `${linkClass(s)} !px-3`}>{n.label}</NavLink>)}
+          <button type="button" onClick={signOut} className="px-3 py-3 text-base font-bold text-ink-soft underline">Sign out</button>
+        </nav>
+        {children}
+      </main>
     </div>
   )
 }
