@@ -220,7 +220,7 @@ All routes are versioned under `/api/v1`. Validate JSON with a schema library (f
 | GET | `/patients/:patientId/suggestions/current` | patient self; scoped caregiver | Latest suggestion + rule explanation. |
 | POST | `/suggestions/:id/response` | patient self | Accept/dismiss/choose-other response. |
 | CRUD | `/patients/:patientId/reminders` | patient self; caregiver `reminders` scope | Manage in-app reminders. |
-| CRUD | `/patients/:patientId/memory-items` | patient self; caregiver `memoryItems` scope | Manage prompts; add media later only with reviewed storage. |
+| CRUD | `/patients/:patientId/memory-items` | patient self; caregiver `memoryItems` scope | Manage prompts. Built as `/patients/:id/memories`, with small photos kept in MongoDB for the demo; a real pilot needs reviewed file storage. |
 | GET | `/patients/:patientId/dashboard` | linked caregiver `dashboard` scope | Summary only; must not generate clinical labels. |
 | CRUD | `/admin/game-catalog` | admin | Version/review game content. |
 

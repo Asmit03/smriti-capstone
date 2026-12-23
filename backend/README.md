@@ -98,6 +98,9 @@ Gmail steps (free, roughly 500 emails a day; confirm the current limit with Goog
 | `GET/POST /api/v1/patients/:id/reminders` | Caregiver only: list reminders with today's state and a 7-day count / add one (`title`, `note`, `time`, `timezone`, and `days` or a single `date`; max 30) |
 | `PUT/DELETE /api/v1/patients/:id/reminders/:reminderId` | Caregiver only: edit / remove (archived, not erased) |
 | `POST /api/v1/patients/:id/reminders/:reminderId/action` | The patient's answer: `{ action: done, snooze or dismiss, day }`. Stored once per reminder per day; `409` if `day` is not today |
+| `GET/POST /api/v1/patients/:id/memories` | Caregiver only: list memories (`title`, `text`, `photoUrl`) / add one (`title`, `text`, and `photo` as base64 JPEG up to 400 KB; max 20) |
+| `PUT/DELETE /api/v1/patients/:id/memories/:memoryId` | Caregiver only: edit (without `photo`, the old one stays) / delete for good |
+| `GET /api/v1/patients/:id/memories/:memoryId/photo` | Caregiver only: the picture itself, never cached |
 | `GET /api/v1/me` | Who am I (also used to restore the session on refresh) |
 | `PATCH /api/v1/me` | Update display name and preferences (sound, text size, contrast, motion) |
 

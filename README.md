@@ -12,11 +12,11 @@ AI-based cognitive gaming and memory assistance platform for elderly dementia pa
 - **Picture Matching**, **Identify the Object** and **Complete the Sequence** (three levels each), playable signed in or as a public demo from the landing page. Results are saved per patient profile.
 - Caregiver dashboard with real activity numbers for the selected patient.
 - Reminders: a caregiver sets them per patient (every day, some weekdays, or once). They appear on the patient's screen when due, with "Done", "Later" (30 minutes) and "Not today". In-app only: nothing is emailed or pushed, so they are not for medicines or anything urgent.
+- Memory prompts: a caregiver adds familiar photos with a name and a few kind words (up to 20 per patient). The patient looks at them one at a time from the game chooser; nothing is asked or scored. Photos are shrunk in the browser, stored in the database, visible only to that profile's caregivers, and erased when removed.
 - Suggested activity: simple visible rules pick a game and level from recent play, with a plain-language reason. The patient can choose "Try it" or "Not today" ([rules](docs/system-design.md#5-explainable-personalization-not-clinical-ai)).
 
-**Still sample data or not built yet**
-- Dashboard memory prompts are sample data (that module is not built).
-- Not built: inviting a second caregiver, linking a profile to a patient's own account, offline play, admin screens.
+**Not built yet**
+- Inviting a second caregiver, linking a profile to a patient's own account, offline play, admin screens.
 
 Real verification emails need SMTP settings in `backend/.env` ([how](backend/README.md#email-verification-sending-real-email)). Without them the code is printed in the backend console, so everything still works for local demos.
 
@@ -72,7 +72,7 @@ Add `--remove` to take admin rights away (the account goes back to being a careg
 
 ### Games
 
-**Picture Matching** (three levels: 3, 4 or 6 pairs), **Identify the Object** (three levels: 3, 5 or 6 pictures, with 2, 3 or 4 names to choose from) and **Complete the Sequence** (three levels: 3, 4 or 6 rows, with 2, 3 or 4 pictures to choose from) are playable. All are calm by design: no timer, no "wrong" messages, a hint button, and "Stop for now" at any time. Each finished or stopped game is saved to the patient profile that was playing, and the caregiver dashboard shows real numbers from it (activities this week, finished, average time, per-day chart). Memory prompts on the dashboard are still sample data.
+**Picture Matching** (three levels: 3, 4 or 6 pairs), **Identify the Object** (three levels: 3, 5 or 6 pictures, with 2, 3 or 4 names to choose from) and **Complete the Sequence** (three levels: 3, 4 or 6 rows, with 2, 3 or 4 pictures to choose from) are playable. All are calm by design: no timer, no "wrong" messages, a hint button, and "Stop for now" at any time. Each finished or stopped game is saved to the patient profile that was playing, and the caregiver dashboard shows real numbers from it (activities this week, finished, average time, per-day chart).
 
 **Try without signing up:** the game cards on the landing page open a public demo (`/try/<game>`). It is fully playable but nothing is saved, and the finish screen invites the visitor to create an account. Games that are not built yet show "Coming soon" there.
 
@@ -92,7 +92,8 @@ Accounts and settings are stored in the shared database, so they are remembered 
 - `npm run seed` resets the demo accounts for **everybody** (password back to `demo1234`).
 - The free tier is small (512 MB), shared hardware, with no real backups, so treat the data as disposable. Confirm Atlas's current free-tier limits before relying on it for a demo.
 - Tests use their own databases (`smriti_test_*`, wiped on every run) on the same cluster and never touch `smriti`.
-- **Use sample data only.** Before any real pilot the team needs an approved hosting, backup and retention plan (see `docs/SRS.md`, section 9).
+- Memory photos are kept in the same database (400 KB each at most), so a few hundred photos use a noticeable part of the free 512 MB.
+- **Use sample data only.** Do not add real family photos while everyone on the team shares this database. Before any real pilot the team needs an approved hosting, backup and retention plan (see `docs/SRS.md`, section 9).
 - The app needs an internet connection to reach Atlas.
 
 ## Deploy to Vercel (free)

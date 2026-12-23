@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { usePatients } from '../patients/PatientContext.jsx'
+import { useMemories } from '../memories/useMemories.js'
 import DueReminders from '../reminders/DueReminders.jsx'
 import { games } from './gameCatalog.js'
 import { useSuggestion } from './useSuggestion.js'
@@ -10,6 +11,7 @@ export default function GameChooserPage() {
   const { user, logout, updatePreferences } = useAuth()
   const { active, select } = usePatients()
   const { suggestion, respond } = useSuggestion(active?.id)
+  const { data: memories } = useMemories(active?.id)
   const navigate = useNavigate()
   // Remembered per person on the server, so it is the same on any device.
   const sound = user.preferences.sound
@@ -72,6 +74,16 @@ export default function GameChooserPage() {
             </Link>
           ))}
         </div>
+
+        {memories?.length > 0 && (
+          <Link to="/play/memories" className="mt-6 flex items-center gap-6 rounded-[2rem] bg-berry-100 p-6 shadow-sm ring-1 ring-sand transition hover:-translate-y-1 hover:shadow-lg">
+            <img src={memories[0].photoUrl} alt="" className="h-24 w-24 shrink-0 rounded-2xl bg-white object-cover" />
+            <span>
+              <span className="block font-display text-2xl font-bold">My memories</span>
+              <span className="text-lg text-ink-soft">Look at familiar faces and places.</span>
+            </span>
+          </Link>
+        )}
 
         <h2 className="mt-14 text-2xl font-bold">Coming soon</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">

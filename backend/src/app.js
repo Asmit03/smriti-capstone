@@ -25,6 +25,8 @@ export function createApp() {
   // limits count each visitor's real address instead of the proxy's.
   if (process.env.VERCEL) app.set('trust proxy', 1)
   app.use(helmet())
+  // Memories carry a photo, so only they may send a bigger body.
+  app.use('/api/v1/patients/:id/memories', express.json({ limit: '700kb' }))
   app.use(express.json({ limit: '100kb' }))
   app.use(cookieParser())
 

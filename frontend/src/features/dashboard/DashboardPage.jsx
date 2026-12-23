@@ -5,12 +5,13 @@ import { usePatients } from '../patients/PatientContext.jsx'
 import { api } from '../../lib/api.js'
 import { useSuggestion } from '../games/useSuggestion.js'
 import PatientSelect from '../patients/PatientSelect.jsx'
+import { useMemories } from '../memories/useMemories.js'
 import { useReminders } from '../reminders/useReminders.js'
 import { formatTime, STATES } from '../reminders/format.js'
 import CaregiverShell from './CaregiverShell.jsx'
 
-// Memory prompts below are still sample data (that module is not built yet). Everything else is real: the
-// numbers, chart and suggestion come from the games the patient played, and the reminders from their answers.
+// Everything here is real: the numbers, chart and suggestion come from the games the patient played, the
+// reminders from their answers, and the memories from what the caregiver added.
 const tints = ['bg-brand-100', 'bg-sun-100', 'bg-sky-100', 'bg-berry-100']
 
 function buildStats(summary, reminders) {
@@ -23,11 +24,6 @@ function buildStats(summary, reminders) {
     { label: 'Reminders done', value: week?.total ? `${week.done} of ${week.total}` : '-', note: 'In the last 7 days' },
   ]
 }
-
-const memories = [
-  { icon: '👵', title: 'Grandchildren at Bihu', text: 'Photo prompt, shown on Tuesdays' },
-  { icon: '🏡', title: 'The house in Shillong', text: 'Photo prompt, shown daily' },
-]
 
 export default function DashboardPage() {
   const { user } = useAuth()
@@ -49,6 +45,7 @@ export default function DashboardPage() {
     return () => { cancelled = true }
   }, [viewingId])
   const { data: reminders } = useReminders(viewingId)
+  const { data: memories } = useMemories(viewingId)
   const todays = reminders?.reminders.filter((r) => r.today) || []
   const stats = summary ? buildStats(summary, reminders) : []
   const maxDay = summary ? Math.max(1, ...summary.days.map((d) => d.count)) : 1
@@ -146,17 +143,24 @@ export default function DashboardPage() {
           </Card>
 
           <Card>
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold">Memory prompts <span className="ml-2 rounded-full bg-sand px-2 py-0.5 text-xs font-bold text-ink-soft">Sample</span></h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-xl font-bold">Memory prompts</h2>
+              {viewing && <Button variant="secondary" className="!min-h-10 !px-4 text-sm" to={`/caregiver/memories?patient=${viewing.id}`}>Manage<span className="sr-only"> memories</span></Button>}
             </div>
+            {!memories?.length && (
+              <p className="mt-4 text-ink-soft">
+                {viewing && memories === undefined ? 'Loading...' : memories === null ? 'We could not load the memories.' : 'No memories yet. Add a familiar photo and a few kind words.'}
+              </p>
+            )}
             <ul className="mt-4 space-y-3">
-              {memories.map((m) => (
-                <li key={m.title} className="flex gap-3 rounded-2xl bg-cream p-3">
-                  <span className="grid h-12 w-12 place-items-center rounded-xl bg-white text-2xl" aria-hidden>{m.icon}</span>
-                  <div><div className="font-bold">{m.title}</div><div className="text-sm text-ink-soft">{m.text}</div></div>
+              {memories?.slice(0, 3).map((m) => (
+                <li key={m.id} className="flex items-center gap-3 rounded-2xl bg-cream p-3">
+                  <img src={m.photoUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl bg-white object-cover" />
+                  <div className="min-w-0"><div className="font-bold break-words">{m.title}</div><div className="truncate text-sm text-ink-soft">{m.text}</div></div>
                 </li>
               ))}
             </ul>
+            {memories?.length > 3 && <p className="mt-3 text-sm text-ink-soft">And {memories.length - 3} more.</p>}
           </Card>
         </div>
     </CaregiverShell>

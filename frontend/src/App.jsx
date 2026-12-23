@@ -15,6 +15,8 @@ import { PatientProvider } from './features/patients/PatientContext.jsx'
 import RequireActivePatient from './features/patients/RequireActivePatient.jsx'
 import WhoIsPlayingPage from './features/patients/WhoIsPlayingPage.jsx'
 import ManagePatientsPage from './features/patients/ManagePatientsPage.jsx'
+import MemoriesPage from './features/memories/MemoriesPage.jsx'
+import MemoryViewPage from './features/memories/MemoryViewPage.jsx'
 import RemindersPage from './features/reminders/RemindersPage.jsx'
 
 // To add a module: create src/features/<name>/, then add a <Route> below.
@@ -37,6 +39,7 @@ export default function App() {
         <Route element={<RequireRole roles={['patient', 'caregiver']} />}>
           <Route element={<RequireActivePatient />}>
             <Route path="/play" element={<GameChooserPage />} />
+            <Route path="/play/memories" element={<MemoryViewPage />} />
             <Route path="/play/:gameKey" element={<GamePage />} />
           </Route>
         </Route>
@@ -46,6 +49,7 @@ export default function App() {
           <Route path="/caregiver/patients" element={<ManagePatientsPage />} />
           <Route path="/caregiver" element={<DashboardPage />} />
           <Route path="/caregiver/reminders" element={<RemindersPage />} />
+          <Route path="/caregiver/memories" element={<MemoriesPage />} />
           <Route path="/caregiver/:section" element={<PlaceholderPage />} />
         </Route>
 

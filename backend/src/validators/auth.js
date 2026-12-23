@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { AVATARS } from '../models/PatientProfile.js'
 import { GAME_KEYS } from '../models/GameSession.js'
+import { MAX_PHOTO_BYTES } from '../models/MemoryItem.js'
 import { REASONS } from '../lib/suggestion.js'
 
 const email = z.string().trim().toLowerCase().email().max(254)
@@ -128,6 +129,22 @@ export const reminderSchema = z
   .refine((r) => !(r.date && r.days.length), { message: 'Choose either repeating days or one date', path: ['date'] })
 
 export const reminderActionSchema = z.object({ action: z.enum(['done', 'dismiss', 'snooze']), day: z.iso.date() }).strict()
+
+// The browser shrinks the photo and sends it as base64 JPEG. Checking the first bytes keeps out other file types.
+const photo = z
+  .base64('Please choose a photo')
+  .transform((s) => Buffer.from(s, 'base64'))
+  .refine((b) => b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])), 'Please choose a photo')
+  .refine((b) => b.length <= MAX_PHOTO_BYTES, 'That photo is too large')
+
+export const createMemorySchema = z
+  .object({
+    title: z.string().trim().min(1, 'Please write who or what is in the photo').max(80),
+    text: z.string().trim().max(300).default(''),
+    photo,
+  })
+  .strict()
+export const updateMemorySchema = createMemorySchema.extend({ photo: photo.optional() })
 
 export const verifyPinSchema = z.object({ pin: z.string().min(1).max(10) }).strict()
 
