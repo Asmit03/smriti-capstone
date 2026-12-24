@@ -3,7 +3,7 @@ import mongoose from 'mongoose'
 // One finished (or stopped) play of a game by a patient profile. Append-only: sessions are never edited.
 // `clientEventId` is made by the browser, so a retried upload can never create a duplicate
 // (games finished offline rely on this, see frontend/src/lib/offlineQueue.js).
-export const GAME_KEYS = ['picture-matching', 'identify-object', 'complete-sequence']
+export const GAME_KEYS = ['picture-matching', 'identify-object', 'complete-sequence', 'remember-pictures']
 
 const gameSessionSchema = new mongoose.Schema(
   {

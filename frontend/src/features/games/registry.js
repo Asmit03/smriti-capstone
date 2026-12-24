@@ -4,6 +4,8 @@ import IdentifyObject from './identifyObject/IdentifyObject.jsx'
 import { LEVELS as IDENTIFY_LEVELS } from './identifyObject/logic.js'
 import CompleteSequence from './completeSequence/CompleteSequence.jsx'
 import { LEVELS as SEQUENCE_LEVELS } from './completeSequence/logic.js'
+import RememberPictures from './rememberPictures/RememberPictures.jsx'
+import { LEVELS as REMEMBER_LEVELS } from './rememberPictures/logic.js'
 
 // Games that are actually playable. To add one: build a component that takes { level, onEnd(outcome, metrics) },
 // add it here, and add its key to GAME_KEYS in backend/src/models/GameSession.js. The shell in GamePage.jsx
@@ -35,5 +37,14 @@ export const playable = {
     finishText: (r) => (r.outcome === 'completed'
       ? `You finished all ${r.metrics.total} rows.`
       : `You finished ${r.metrics.correct} of ${r.metrics.total} rows. You can come back any time.`),
+  },
+  'remember-pictures': {
+    Component: RememberPictures,
+    levels: Object.entries(REMEMBER_LEVELS).map(([level, v]) => ({ level: Number(level), name: v.name, hint: v.hint })),
+    intro: 'Look at a few pictures. When you are ready, pick the one you saw.',
+    levelQuestion: 'How many pictures today?',
+    finishText: (r) => (r.outcome === 'completed'
+      ? `You remembered all ${r.metrics.total} pictures.`
+      : `You remembered ${r.metrics.correct} of ${r.metrics.total} pictures. You can come back any time.`),
   },
 }

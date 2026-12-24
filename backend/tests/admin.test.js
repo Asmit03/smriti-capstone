@@ -9,6 +9,7 @@ import { connectAndWipeTestDb } from './helpers/safe-db.js'
 import { createApp } from '../src/app.js'
 import { User } from '../src/models/User.js'
 import { AuditLog } from '../src/models/AuditLog.js'
+import { GAME_KEYS } from '../src/models/GameSession.js'
 import { setAdmin } from '../src/lib/admin.js'
 import { isDemoEmail } from '../src/lib/demo.js'
 import { mailer } from '../src/lib/mailer.js'
@@ -157,8 +158,9 @@ test('an admin switches a game off and on for everyone, and each change is recor
 
   assert.equal((await admin('PATCH', '/admin/games/chess', { enabled: false })).status, 404)
   assert.equal((await admin('PATCH', `/admin/games/${key}`, { enabled: 'no' })).status, 400)
-  assert.equal((await admin('PATCH', '/admin/games/identify-object', { enabled: false })).status, 200)
-  assert.equal((await admin('PATCH', '/admin/games/complete-sequence', { enabled: false })).status, 200)
+  for (const other of GAME_KEYS.filter((k) => k !== key)) {
+    assert.equal((await admin('PATCH', `/admin/games/${other}`, { enabled: false })).status, 200)
+  }
   assert.equal((await admin('PATCH', `/admin/games/${key}`, { enabled: false })).status, 400, 'the last game stays on')
 
   assert.equal((await carer('GET', '/admin/games')).status, 403)
