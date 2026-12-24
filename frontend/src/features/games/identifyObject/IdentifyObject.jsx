@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import ReadAloud from '../../../components/ReadAloud.jsx'
 import { Button } from '../../../components/ui.jsx'
+import { useT } from '../../../lib/i18n.js'
 import { useRightChime } from '../../../lib/sound.js'
 import { newGame, current, choose, next, hint, canHint, isComplete, totalQuestions } from './logic.js'
 
@@ -8,6 +9,7 @@ import { newGame, current, choose, next, hint, canHint, isComplete, totalQuestio
 // pick is just set aside (no "wrong!" message) and the person can try again.
 // Props: level (1-3) and onEnd(outcome, metrics), called once when the game finishes or is stopped.
 export default function IdentifyObject({ level, onEnd }) {
+  const t = useT()
   const [game, setGame] = useState(() => newGame(level))
   const [hintsUsed, setHintsUsed] = useState(0)
   const [startedAt] = useState(() => Date.now()) // set once, when the game opens
@@ -42,22 +44,22 @@ export default function IdentifyObject({ level, onEnd }) {
 
   if (isComplete(game)) return null
   const q = current(game)
-  const question = game.answeredRight ? `Yes, that is ${q.picture.label}!` : 'What is this?'
+  const question = game.answeredRight ? t('Yes, that is {name}!', { name: t(q.picture.label) }) : t('What is this?')
 
   return (
     <div className="text-center">
       <p className="text-xl text-ink-soft" aria-live="polite">
-        Picture <strong className="text-ink">{game.index + 1} of {totalQuestions(game)}</strong>
+        {t('Picture')} <strong className="text-ink">{t('{n} of {total}', { n: game.index + 1, total: totalQuestions(game) })}</strong>
       </p>
 
       <div className="mx-auto mt-6 grid h-56 w-56 place-items-center rounded-[2.5rem] bg-white shadow-sm ring-2 ring-sand sm:h-72 sm:w-72">
-        <span className="text-[7rem] leading-none sm:text-[9rem]" role="img" aria-label="The picture to name">{q.picture.emoji}</span>
+        <span className="text-[7rem] leading-none sm:text-[9rem]" role="img" aria-label={t('The picture to name')}>{q.picture.emoji}</span>
       </div>
 
       <h2 className="mt-8 text-3xl font-bold">
         {question}
       </h2>
-      <ReadAloud className="mt-4" text={game.answeredRight ? question : `${question} ${q.options.map((o) => o.label).join(', or ')}?`} />
+      <ReadAloud className="mt-4" text={game.answeredRight ? question : `${question} ${q.options.map((o) => t(o.label)).join(t(', or '))}?`} />
 
       <div className="mx-auto mt-6 grid max-w-2xl gap-4 sm:grid-cols-2">
         {q.options.map((o) => {
@@ -77,7 +79,7 @@ export default function IdentifyObject({ level, onEnd }) {
                     : 'bg-white ring-brand-600 hover:bg-brand-50'
               }`}
             >
-              {o.label}
+              {t(o.label)}
             </button>
           )
         })}
@@ -89,8 +91,8 @@ export default function IdentifyObject({ level, onEnd }) {
           size="lg"
           onClick={() => { setGame((g) => hint(g)); setHintsUsed((n) => n + 1) }}
           disabled={!canHint(game)}
-        >💡 Show me a hint</Button>
-        <Button variant="secondary" size="lg" onClick={() => finish('stopped', game, hintsUsed)}>Stop for now</Button>
+        >💡 {t('Show me a hint')}</Button>
+        <Button variant="secondary" size="lg" onClick={() => finish('stopped', game, hintsUsed)}>{t('Stop for now')}</Button>
       </div>
     </div>
   )

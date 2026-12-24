@@ -1,5 +1,8 @@
+import { useT } from '../../lib/i18n.js'
+
 // Large picture buttons. A wrong pick is only dimmed, never marked as wrong.
 export default function Choices({ game, options, answer, onPick }) {
+  const t = useT()
   return (
     <div className="mt-6 flex flex-wrap justify-center gap-4">
       {options.map((o) => {
@@ -20,7 +23,7 @@ export default function Choices({ game, options, answer, onPick }) {
             }`}
           >
             <span className="mb-2 block text-6xl leading-none" aria-hidden>{o.emoji}</span>
-            {o.label}
+            {t(o.label)}
           </button>
         )
       })}

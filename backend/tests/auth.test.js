@@ -105,13 +105,14 @@ test('/me requires sign-in and logout ends the session', async () => {
 test('preferences are remembered across separate sign-ins', async () => {
   const a = client()
   await a('POST', '/auth/login', { email: 'asha@example.test', password: 'password123' })
-  const patched = await a('PATCH', '/me', { preferences: { sound: false, textSize: 'large' } })
+  const patched = await a('PATCH', '/me', { preferences: { sound: false, textSize: 'large', language: 'hi' } })
   assert.equal(patched.status, 200)
   const b = client() // a brand-new browser
   await b('POST', '/auth/login', { email: 'asha@example.test', password: 'password123' })
   const me = (await b('GET', '/me')).body.user
   assert.equal(me.preferences.sound, false)
   assert.equal(me.preferences.textSize, 'large')
+  assert.equal(me.preferences.language, 'hi')
 })
 
 test('PATCH /me cannot change role or other protected fields', async () => {
@@ -119,6 +120,7 @@ test('PATCH /me cannot change role or other protected fields', async () => {
   await api('POST', '/auth/login', { email: 'asha@example.test', password: 'password123' })
   assert.equal((await api('PATCH', '/me', { role: 'admin' })).status, 400)
   assert.equal((await api('PATCH', '/me', { preferences: { textSize: 'huge' } })).status, 400)
+  assert.equal((await api('PATCH', '/me', { preferences: { language: 'xx' } })).status, 400)
   assert.equal((await api('GET', '/me')).body.user.role, 'caregiver')
 })
 

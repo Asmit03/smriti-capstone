@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import ReadAloud from '../../../components/ReadAloud.jsx'
 import { Button } from '../../../components/ui.jsx'
+import { useT } from '../../../lib/i18n.js'
 import { useRightChime } from '../../../lib/sound.js'
 import { LEVELS, newGame, flip, resolve, needsResolve, isMatch, isComplete, hintPair, totalPairs } from './logic.js'
 
 // The board. Calm by design: no timer on screen, no "wrong" messages, nothing is ever lost.
 // Props: level (1-3) and onEnd(outcome, metrics), called once when the game finishes or is stopped.
 export default function PictureMatching({ level, onEnd }) {
+  const t = useT()
   const [game, setGame] = useState(() => newGame(level))
   const [hint, setHint] = useState([])
   const [hintsUsed, setHintsUsed] = useState(0)
@@ -66,9 +68,9 @@ export default function PictureMatching({ level, onEnd }) {
   return (
     <div>
       <p className="text-center text-xl text-ink-soft" aria-live="polite">
-        Pairs found: <strong className="text-ink">{found} of {totalPairs(game)}</strong>
+        {t('Pairs found:')} <strong className="text-ink">{t('{n} of {total}', { n: found, total: totalPairs(game) })}</strong>
       </p>
-      <p className="mt-3 text-center empty:hidden"><ReadAloud text="Turn over two cards at a time and find the ones that match." /></p>
+      <p className="mt-3 text-center empty:hidden"><ReadAloud text={t('Turn over two cards at a time and find the ones that match.')} /></p>
 
       <div className="mx-auto mt-6 grid max-w-3xl gap-3 sm:gap-5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {game.cards.map((c) => {
@@ -82,7 +84,7 @@ export default function PictureMatching({ level, onEnd }) {
               type="button"
               onClick={() => tap(c.id)}
               disabled={face}
-              aria-label={face ? c.label : 'Hidden card, tap to turn over'}
+              aria-label={face ? t(c.label) : t('Hidden card, tap to turn over')}
               className={`flex aspect-square flex-col items-center justify-center rounded-3xl text-center shadow-sm ring-2 transition-colors ${
                 done
                   ? 'bg-brand-100 ring-brand-500'
@@ -96,7 +98,7 @@ export default function PictureMatching({ level, onEnd }) {
               {face ? (
                 <>
                   <span className="text-5xl sm:text-7xl" aria-hidden>{c.emoji}</span>
-                  <span className="mt-1 text-base font-bold sm:text-xl">{c.label}</span>
+                  <span className="mt-1 text-base font-bold sm:text-xl">{t(c.label)}</span>
                 </>
               ) : (
                 <span className="text-4xl text-white/80 sm:text-6xl" aria-hidden>🌼</span>
@@ -107,8 +109,8 @@ export default function PictureMatching({ level, onEnd }) {
       </div>
 
       <div className="mt-8 flex flex-wrap justify-center gap-4">
-        <Button variant="warm" size="lg" onClick={askHint} disabled={needsResolve(game) || isComplete(game)}>💡 Show me a hint</Button>
-        <Button variant="secondary" size="lg" onClick={() => finish('stopped', game, hintsUsed)}>Stop for now</Button>
+        <Button variant="warm" size="lg" onClick={askHint} disabled={needsResolve(game) || isComplete(game)}>💡 {t('Show me a hint')}</Button>
+        <Button variant="secondary" size="lg" onClick={() => finish('stopped', game, hintsUsed)}>{t('Stop for now')}</Button>
       </div>
     </div>
   )

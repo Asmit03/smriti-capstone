@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import ReadAloud from '../../../components/ReadAloud.jsx'
 import { Button } from '../../../components/ui.jsx'
+import { useT } from '../../../lib/i18n.js'
 import { useRightChime } from '../../../lib/sound.js'
 import { newGame, current, choose, next, hint, canHint, isComplete, totalQuestions } from './logic.js'
 
@@ -8,6 +9,7 @@ import { newGame, current, choose, next, hint, canHint, isComplete, totalQuestio
 // timer on screen, a wrong pick is just set aside (no "wrong!" message) and the person can try again.
 // Props: level (1-3) and onEnd(outcome, metrics), called once when the game finishes or is stopped.
 export default function CompleteSequence({ level, onEnd }) {
+  const t = useT()
   const [game, setGame] = useState(() => newGame(level))
   const [hintsUsed, setHintsUsed] = useState(0)
   const [startedAt] = useState(() => Date.now()) // set once, when the game opens
@@ -42,33 +44,33 @@ export default function CompleteSequence({ level, onEnd }) {
 
   if (isComplete(game)) return null
   const q = current(game)
-  const question = game.answeredRight ? `Yes, ${q.picture.label} comes next!` : 'What comes next?'
+  const question = game.answeredRight ? t('Yes, {name} comes next!', { name: t(q.picture.label) }) : t('What comes next?')
   const box = 'grid aspect-square place-items-center rounded-xl text-[2rem] leading-none sm:rounded-3xl sm:text-6xl'
 
   return (
     <div className="text-center">
       <p className="text-xl text-ink-soft" aria-live="polite">
-        Row <strong className="text-ink">{game.index + 1} of {totalQuestions(game)}</strong>
+        {t('Row')} <strong className="text-ink">{t('{n} of {total}', { n: game.index + 1, total: totalQuestions(game) })}</strong>
       </p>
 
       {/* Always one line, even on a phone: a wrapped row would hide the pattern. */}
-      <ol className="mx-auto mt-6 grid max-w-3xl grid-cols-6 gap-1.5 sm:gap-4" aria-label="The row of pictures">
+      <ol className="mx-auto mt-6 grid max-w-3xl grid-cols-6 gap-1.5 sm:gap-4" aria-label={t('The row of pictures')}>
         {q.shown.map((p, i) => (
           <li key={i} className={`${box} bg-white shadow-sm ring-2 ring-sand`}>
-            <span role="img" aria-label={p.label}>{p.emoji}</span>
+            <span role="img" aria-label={t(p.label)}>{p.emoji}</span>
           </li>
         ))}
         <li className={`${box} ${game.answeredRight ? 'bg-brand-100 ring-2 ring-brand-500' : 'border-4 border-dashed border-brand-600 bg-brand-50 font-bold text-brand-700'}`}>
           {game.answeredRight
-            ? <span role="img" aria-label={q.picture.label}>{q.picture.emoji}</span>
-            : <span role="img" aria-label="Empty place">?</span>}
+            ? <span role="img" aria-label={t(q.picture.label)}>{q.picture.emoji}</span>
+            : <span role="img" aria-label={t('Empty place')}>?</span>}
         </li>
       </ol>
 
       <h2 className="mt-8 text-3xl font-bold" aria-live="polite">
         {question}
       </h2>
-      <ReadAloud className="mt-4" text={game.answeredRight ? question : `${q.shown.map((p) => p.label).join(', ')}. ${question} ${q.options.map((o) => o.label).join(', or ')}?`} />
+      <ReadAloud className="mt-4" text={game.answeredRight ? question : `${q.shown.map((p) => t(p.label)).join(', ')}. ${question} ${q.options.map((o) => t(o.label)).join(t(', or '))}?`} />
 
       <div className="mt-6 flex flex-wrap justify-center gap-4">
         {q.options.map((o) => {
@@ -89,7 +91,7 @@ export default function CompleteSequence({ level, onEnd }) {
               }`}
             >
               <span className="mb-2 block text-6xl leading-none" aria-hidden>{o.emoji}</span>
-              {o.label}
+              {t(o.label)}
             </button>
           )
         })}
@@ -101,8 +103,8 @@ export default function CompleteSequence({ level, onEnd }) {
           size="lg"
           onClick={() => { setGame((g) => hint(g)); setHintsUsed((n) => n + 1) }}
           disabled={!canHint(game)}
-        >💡 Show me a hint</Button>
-        <Button variant="secondary" size="lg" onClick={() => finish('stopped', game, hintsUsed)}>Stop for now</Button>
+        >💡 {t('Show me a hint')}</Button>
+        <Button variant="secondary" size="lg" onClick={() => finish('stopped', game, hintsUsed)}>{t('Stop for now')}</Button>
       </div>
     </div>
   )

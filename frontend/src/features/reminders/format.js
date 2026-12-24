@@ -8,9 +8,12 @@ export const STATES = {
   dismissed: { label: 'Not today', tint: 'bg-sand text-ink-soft' },
 }
 
-// '13:05' -> '1:05 PM'
-export function formatTime(time) {
+// '13:05' -> '1:05 PM', or 'दोपहर 1:05' in Hindi
+export function formatTime(time, language = 'en') {
   const [h, m] = time.split(':')
+  if (language !== 'en') {
+    return new Intl.DateTimeFormat(`${language}-IN`, { hour: 'numeric', minute: '2-digit', hour12: true, dayPeriod: 'short' }).format(new Date(2000, 0, 1, h, m))
+  }
   return `${h % 12 || 12}:${m} ${h < 12 ? 'AM' : 'PM'}`
 }
 

@@ -14,6 +14,7 @@ import GameChooserPage from './features/games/GameChooserPage.jsx'
 import GamePage from './features/games/GamePage.jsx'
 import PlaceholderPage from './features/misc/PlaceholderPage.jsx'
 import { PatientProvider } from './features/patients/PatientContext.jsx'
+import PatientLanguage from './features/patients/PatientLanguage.jsx'
 import RequireActivePatient from './features/patients/RequireActivePatient.jsx'
 import WhoIsPlayingPage from './features/patients/WhoIsPlayingPage.jsx'
 import ManagePatientsPage from './features/patients/ManagePatientsPage.jsx'
@@ -40,15 +41,19 @@ export default function App() {
 
         {/* Patients with their own account, or a caregiver who picked a profile on "Who is playing?". */}
         <Route element={<RequireRole roles={['patient', 'caregiver']} />}>
-          <Route element={<RequireActivePatient />}>
-            <Route path="/play" element={<GameChooserPage />} />
-            <Route path="/play/memories" element={<MemoryViewPage />} />
-            <Route path="/play/:gameKey" element={<GamePage />} />
+          <Route element={<PatientLanguage />}>
+            <Route element={<RequireActivePatient />}>
+              <Route path="/play" element={<GameChooserPage />} />
+              <Route path="/play/memories" element={<MemoryViewPage />} />
+              <Route path="/play/:gameKey" element={<GamePage />} />
+            </Route>
           </Route>
         </Route>
 
         <Route element={<RequireRole roles={['caregiver']} />}>
-          <Route path="/who" element={<WhoIsPlayingPage />} />
+          <Route element={<PatientLanguage />}>
+            <Route path="/who" element={<WhoIsPlayingPage />} />
+          </Route>
           <Route path="/caregiver/patients" element={<ManagePatientsPage />} />
           <Route path="/caregiver" element={<DashboardPage />} />
           <Route path="/caregiver/reminders" element={<RemindersPage />} />

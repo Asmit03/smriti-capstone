@@ -32,6 +32,7 @@ const userSchema = new mongoose.Schema(
     preferences: {
       sound: { type: Boolean, default: true },
       textSize: { type: String, enum: ['normal', 'large', 'xlarge'], default: 'normal' },
+      language: { type: String, enum: ['en', 'hi'], default: 'en' }, // the patient's screens only
       highContrast: { type: Boolean, default: false },
       reducedMotion: { type: Boolean, default: false },
     },
