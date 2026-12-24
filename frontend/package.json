@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test src/features/games/pictureMatching/logic.test.js src/features/games/identifyObject/logic.test.js src/features/games/completeSequence/logic.test.js src/features/games/rememberPictures/logic.test.js src/features/games/sortObjects/logic.test.js src/lib/offlineQueue.test.js src/lib/speech.test.js",
+    "test": "node --test src/features/games/pictureMatching/logic.test.js src/features/games/identifyObject/logic.test.js src/features/games/completeSequence/logic.test.js src/features/games/rememberPictures/logic.test.js src/features/games/sortObjects/logic.test.js src/features/games/dailyActivities/logic.test.js src/lib/offlineQueue.test.js src/lib/speech.test.js",
     "lint": "eslint ."
   },
   "dependencies": {
