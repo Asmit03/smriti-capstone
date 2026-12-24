@@ -7,6 +7,7 @@ const games = [
   { key: 'picture-matching', icon: '🃏', name: 'Picture Matching', text: 'Flip two large cards and find the pair.', tint: 'bg-sun-100' },
   { key: 'identify-object', icon: '🔍', name: 'Identify the Object', text: 'Pick the right name for a familiar picture.', tint: 'bg-sky-100' },
   { key: 'complete-sequence', icon: '🧩', name: 'Complete the Sequence', text: 'Choose what comes next in a simple pattern.', tint: 'bg-berry-100' },
+  { key: 'remember-pictures', icon: '🖼️', name: 'Remember the Pictures', text: 'Look at a few pictures, then pick the one you saw.', tint: 'bg-brand-100' },
 ]
 
 const steps = [

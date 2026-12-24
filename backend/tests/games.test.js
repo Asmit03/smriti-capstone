@@ -8,7 +8,7 @@ import { connectAndWipeTestDb } from './helpers/safe-db.js'
 import { createApp } from '../src/app.js'
 import { User } from '../src/models/User.js'
 import { PatientProfile } from '../src/models/PatientProfile.js'
-import { GameSession } from '../src/models/GameSession.js'
+import { GAME_KEYS, GameSession } from '../src/models/GameSession.js'
 import { mailer } from '../src/lib/mailer.js'
 import { buildSummary } from '../src/lib/summary.js'
 import { buildSuggestion, REASONS } from '../src/lib/suggestion.js'
@@ -88,11 +88,13 @@ test('Identify the Object sessions are accepted and stored under their own game 
   assert.equal(Number(stored.metrics.accuracy.toFixed(2)), 0.71) // 5 right answers in 7 taps
 })
 
-test('Complete the Sequence sessions are accepted', async () => {
+test('sessions of the later games are accepted', async () => {
   const { api, id } = await caregiverWithPatient('g1c@example.test')
-  const r = await api('POST', `/patients/${id}/game-sessions`, session({ gameKey: 'complete-sequence' }))
-  assert.equal(r.status, 201)
-  assert.equal(await GameSession.countDocuments({ patientId: id, gameKey: 'complete-sequence' }), 1)
+  for (const gameKey of ['complete-sequence', 'remember-pictures']) {
+    const r = await api('POST', `/patients/${id}/game-sessions`, session({ gameKey }))
+    assert.equal(r.status, 201)
+    assert.equal(await GameSession.countDocuments({ patientId: id, gameKey }), 1)
+  }
 })
 
 test('sending the same session twice creates only one', async () => {
@@ -211,7 +213,8 @@ test('suggestion rules: each rule picks the expected game and level', () => {
 })
 
 test('suggestion rules: the game played longest ago comes back at the level last played', () => {
-  const s = [played('complete-sequence', 1, 0.7), played('identify-object', 1, 0.7), played('picture-matching', 2, 0.5)]
+  const others = GAME_KEYS.filter((k) => k !== 'picture-matching').map((k) => played(k, 1, 0.7))
+  const s = [...others, played('picture-matching', 2, 0.5)]
   assert.deepEqual(pick(buildSuggestion(s)), ['R-06', 'picture-matching', 2])
 })
 
@@ -225,7 +228,7 @@ test('suggestion rules: Picture Matching allows for the normal misses of a memor
 test('suggestion rules: a declined game is not offered, and declining all of them ends the suggestions', () => {
   const easy = played('identify-object', 1, 0.9)
   assert.deepEqual(pick(buildSuggestion([easy, easy, easy], ['identify-object'])), ['R-03', 'picture-matching', 1])
-  assert.equal(buildSuggestion([], ['picture-matching', 'identify-object', 'complete-sequence']), null)
+  assert.equal(buildSuggestion([], GAME_KEYS), null)
 })
 
 test('suggestion rules: a switched-off game is never offered, and does not count as turned down', () => {
