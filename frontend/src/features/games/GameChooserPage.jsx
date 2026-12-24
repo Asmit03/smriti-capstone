@@ -94,7 +94,7 @@ export default function GameChooserPage() {
           </Link>
         )}
 
-        <h2 className="mt-14 text-2xl font-bold">Coming soon</h2>
+        {later.length > 0 && <h2 className="mt-14 text-2xl font-bold">Coming soon</h2>}
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           {later.map((g) => (
             <div key={g.key} className="flex items-center gap-4 rounded-2xl bg-sand/60 p-4 opacity-80" aria-disabled="true">
