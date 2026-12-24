@@ -12,6 +12,11 @@ test('an Indian English voice is preferred, then the default English one, then a
   assert.equal(pickVoice([voice('hi', 'hi-IN', { default: true }), us]).name, 'us')
 })
 
+test('Hindi words are read only by a Hindi voice', () => {
+  assert.equal(pickVoice([voice('us', 'en-US', { default: true }), voice('hi', 'hi_IN')], 'hi').name, 'hi')
+  assert.equal(pickVoice([voice('in', 'en-IN')], 'hi'), null)
+})
+
 test('no voice when there is only another language or an online voice', () => {
   assert.equal(pickVoice([]), null)
   assert.equal(pickVoice([voice('hi', 'hi-IN'), voice('online', 'en-IN', { localService: false })]), null)

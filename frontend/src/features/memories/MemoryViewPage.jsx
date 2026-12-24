@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { Button } from '../../components/ui.jsx'
+import { useT } from '../../lib/i18n.js'
 import { usePatients } from '../patients/PatientContext.jsx'
 import { useMemories } from './useMemories.js'
 
 // The patient's screen: one memory at a time. It asks nothing and records nothing.
 export default function MemoryViewPage() {
+  const t = useT()
   const { active } = usePatients()
   const { data } = useMemories(active?.id)
   const [index, setIndex] = useState(0)
@@ -18,12 +20,12 @@ export default function MemoryViewPage() {
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
-        <Button variant="secondary" to="/play">← Back to games</Button>
-        {data?.length > 1 && <span className="text-lg font-bold text-ink-soft">{index + 1} of {data.length}</span>}
+        <Button variant="secondary" to="/play">← {t('Back to games')}</Button>
+        {data?.length > 1 && <span className="text-lg font-bold text-ink-soft">{t('{n} of {total}', { n: index + 1, total: data.length })}</span>}
       </header>
       <main className="mx-auto max-w-3xl px-4 pb-12 text-center sm:px-6">
-        {data === undefined && <p className="text-xl text-ink-soft">Loading...</p>}
-        {data === null && <p className="text-xl">We could not open the memories just now. Please try again in a little while.</p>}
+        {data === undefined && <p className="text-xl text-ink-soft">{t('Loading...')}</p>}
+        {data === null && <p className="text-xl">{t('We could not open the memories just now. Please try again in a little while.')}</p>}
         {memory && (
           <>
             <div aria-live="polite">
@@ -33,8 +35,8 @@ export default function MemoryViewPage() {
             </div>
             {data.length > 1 && (
               <div className="mt-8 flex justify-center gap-4">
-                <Button size="lg" variant="secondary" onClick={() => move(-1)}>Previous</Button>
-                <Button size="lg" onClick={() => move(1)}>Next</Button>
+                <Button size="lg" variant="secondary" onClick={() => move(-1)}>{t('Previous')}</Button>
+                <Button size="lg" onClick={() => move(1)}>{t('Next')}</Button>
               </div>
             )}
           </>

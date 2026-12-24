@@ -5,6 +5,7 @@ import { FormError } from '../auth/FormParts.jsx'
 import CaregiverShell from '../dashboard/CaregiverShell.jsx'
 
 const SIZES = [['normal', 'Normal', 'text-base'], ['large', 'Large', 'text-xl'], ['xlarge', 'Extra large', 'text-2xl']]
+const LANGUAGES = [['en', 'English'], ['hi', 'हिन्दी']]
 const SWITCHES = [
   ['highContrast', 'High contrast', 'Darker words and clear outlines on a white background.'],
   ['reducedMotion', 'Less motion', 'No fading, sliding or pulsing.'],
@@ -46,6 +47,23 @@ export default function SettingsPage() {
                 aria-checked={prefs.textSize === key}
                 onClick={() => save({ textSize: key })}
                 className={`min-h-14 rounded-full px-6 font-bold ring-2 ${cls} ${prefs.textSize === key ? 'bg-brand-600 text-white ring-brand-600' : 'bg-white ring-sand'}`}
+              >{label}</button>
+            ))}
+          </div>
+        </Card>
+        <Card>
+          <h2 className="text-xl font-bold" id="language">Language of the games</h2>
+          <p className="text-ink-soft">For “Who is playing?”, the games, reminders and memories. Your own pages stay in English.</p>
+          <div role="radiogroup" aria-labelledby="language" className="mt-4 flex flex-wrap gap-3">
+            {LANGUAGES.map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                lang={key}
+                aria-checked={prefs.language === key}
+                onClick={() => save({ language: key })}
+                className={`min-h-14 rounded-full px-6 text-lg font-bold ring-2 ${prefs.language === key ? 'bg-brand-600 text-white ring-brand-600' : 'bg-white ring-sand'}`}
               >{label}</button>
             ))}
           </div>

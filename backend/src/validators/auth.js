@@ -44,6 +44,7 @@ export const preferencesSchema = z
   .object({
     sound: z.boolean(),
     textSize: z.enum(['normal', 'large', 'xlarge']),
+    language: z.enum(['en', 'hi']),
     highContrast: z.boolean(),
     reducedMotion: z.boolean(),
   })

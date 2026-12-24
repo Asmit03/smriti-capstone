@@ -1,4 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom'
+import { useT } from '../../lib/i18n.js'
 import { useAuth, ROLE_HOME } from './AuthContext.jsx'
 
 // Wrap routes: <Route element={<RequireRole roles={['caregiver']} />}> ... </Route>
@@ -13,9 +14,10 @@ export default function RequireRole({ roles }) {
 }
 
 export function Loading() {
+  const t = useT()
   return (
     <div className="grid min-h-screen place-items-center text-xl text-ink-soft" role="status">
-      <span><span aria-hidden>🌼</span> Just a moment...</span>
+      <span><span aria-hidden>🌼</span> {t('Just a moment...')}</span>
     </div>
   )
 }

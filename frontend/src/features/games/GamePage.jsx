@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import ReadAloud from '../../components/ReadAloud.jsx'
 import { Button } from '../../components/ui.jsx'
+import { useT } from '../../lib/i18n.js'
 import { saveGame, SYNCED } from '../../lib/offlineQueue.js'
 import { playChime, unlockSound, useSoundOn } from '../../lib/sound.js'
 import { useAuth } from '../auth/AuthContext.jsx'
@@ -21,6 +22,7 @@ export default function GamePage({ guest = false }) {
 }
 
 function GameScreen({ gameKey, guest }) {
+  const t = useT()
   const { user } = useAuth()
   const { active } = usePatients()
   const soundOn = useSoundOn()
@@ -43,14 +45,14 @@ function GameScreen({ gameKey, guest }) {
   }, [saveState, result])
 
   if (!entry || !info) {
-    return <PlaceholderPage title="This game is coming soon" text="We are still building it. Please pick another for now." />
+    return <PlaceholderPage title={t('This game is coming soon')} text={t('We are still building it. Please pick another for now.')} />
   }
   // Only before the start: nobody is interrupted in the middle of a game.
   if (phase === 'intro' && off?.includes(gameKey)) {
-    return <PlaceholderPage title="This game is resting" text="It is not available right now. Please pick another one." />
+    return <PlaceholderPage title={t('This game is resting')} text={t('It is not available right now. Please pick another one.')} />
   }
   const { Component } = entry
-  const intro = `${entry.intro} There is no hurry, and you can stop whenever you like.`
+  const intro = `${t(entry.intro)} ${t('There is no hurry, and you can stop whenever you like.')}`
 
   const start = () => {
     if (soundOn) unlockSound()
@@ -86,11 +88,11 @@ function GameScreen({ gameKey, guest }) {
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
         <Button variant="secondary" className="shrink-0 whitespace-nowrap !px-4 sm:!px-6" to={guest ? '/' : '/play'}>
-          {guest ? '← Back' : <>← <span className="hidden sm:inline">All games</span><span className="sm:hidden">Games</span></>}
+          {guest ? '← Back' : <>← <span className="hidden sm:inline">{t('All games')}</span><span className="sm:hidden">{t('Games')}</span></>}
         </Button>
         <div className="flex min-w-0 items-center gap-2 text-base font-bold sm:text-lg">
           <span className="text-2xl sm:text-3xl" aria-hidden>{info.icon}</span>
-          <span className="truncate">{info.name}</span>
+          <span className="truncate">{t(info.name)}</span>
         </div>
         <span className="w-10 shrink-0 text-right text-2xl sm:w-28" aria-hidden>{!guest && active?.avatar}</span>
       </header>
@@ -105,11 +107,11 @@ function GameScreen({ gameKey, guest }) {
       <main className="mx-auto max-w-4xl px-4 pb-16 sm:px-6">
         {phase === 'intro' && (
           <div className="text-center">
-            <h1 className="text-4xl font-bold">{info.name}</h1>
+            <h1 className="text-4xl font-bold">{t(info.name)}</h1>
             <p className="mx-auto mt-3 max-w-xl text-xl text-ink-soft">{intro}</p>
-            <ReadAloud className="mt-4" text={`${info.name}. ${intro} ${entry.levelQuestion} ${entry.levels.map((l) => `${l.name}: ${l.hint}`).join('. ')}.`} />
-            <div className="mt-8" role="radiogroup" aria-label={entry.levelQuestion}>
-              <p className="mb-3 text-lg font-bold">{entry.levelQuestion}</p>
+            <ReadAloud className="mt-4" text={`${t(info.name)}. ${intro} ${t(entry.levelQuestion)} ${entry.levels.map((l) => `${t(l.name)}: ${t(l.hint)}`).join('. ')}.`} />
+            <div className="mt-8" role="radiogroup" aria-label={t(entry.levelQuestion)}>
+              <p className="mb-3 text-lg font-bold">{t(entry.levelQuestion)}</p>
               <div className="flex flex-wrap justify-center gap-4">
                 {entry.levels.map((l) => (
                   <button
@@ -120,13 +122,13 @@ function GameScreen({ gameKey, guest }) {
                     onClick={() => setLevel(l.level)}
                     className={`min-w-40 rounded-3xl border-2 px-6 py-5 text-center ${level === l.level ? 'border-brand-600 bg-brand-50' : 'border-sand bg-white'}`}
                   >
-                    <div className="text-2xl font-bold">{l.name}</div>
-                    <div className="text-base text-ink-soft">{l.hint}</div>
+                    <div className="text-2xl font-bold">{t(l.name)}</div>
+                    <div className="text-base text-ink-soft">{t(l.hint)}</div>
                   </button>
                 ))}
               </div>
             </div>
-            <Button size="lg" className="mt-10" onClick={start}>Start playing</Button>
+            <Button size="lg" className="mt-10" onClick={start}>{t('Start playing')}</Button>
           </div>
         )}
 
@@ -135,26 +137,26 @@ function GameScreen({ gameKey, guest }) {
         {phase === 'done' && result && (
           <div className="mx-auto max-w-xl rounded-card bg-white p-10 text-center shadow-sm ring-1 ring-sand">
             <div className="text-7xl" aria-hidden>{result.outcome === 'completed' ? '🌟' : '🌼'}</div>
-            <h1 className="mt-4 text-4xl font-bold">{result.outcome === 'completed' ? 'Well done!' : 'Thank you for playing'}</h1>
+            <h1 className="mt-4 text-4xl font-bold">{result.outcome === 'completed' ? t('Well done!') : t('Thank you for playing')}</h1>
             <p className="mt-3 text-xl text-ink-soft">
-              {entry.finishText(result)}
+              {t(result.outcome === 'completed' ? entry.finishAll : entry.finishSome, result.metrics)}
             </p>
             {saveState === 'waiting' && (
-              <p role="status" className="mt-4 rounded-2xl bg-sky-100 px-4 py-3 text-base">Saved on this device. We will send it when the internet is back.</p>
+              <p role="status" className="mt-4 rounded-2xl bg-sky-100 px-4 py-3 text-base">{t('Saved on this device. We will send it when the internet is back.')}</p>
             )}
             {saveState === 'failed' && (
-              <p role="status" className="mt-4 rounded-2xl bg-sun-100 px-4 py-3 text-base">We could not save this one, but it does not matter. You did great.</p>
+              <p role="status" className="mt-4 rounded-2xl bg-sun-100 px-4 py-3 text-base">{t('We could not save this one, but it does not matter. You did great.')}</p>
             )}
             <div className="mt-8 flex flex-wrap justify-center gap-4">
-              <Button size="lg" onClick={start}>Play again</Button>
+              <Button size="lg" onClick={start}>{t('Play again')}</Button>
               {guest ? (
                 <Button size="lg" variant="secondary" to="/signup">Create an account to save progress</Button>
               ) : (
-                <Button size="lg" variant="secondary" to="/play">Choose another game</Button>
+                <Button size="lg" variant="secondary" to="/play">{t('Choose another game')}</Button>
               )}
             </div>
             {guest && <p className="mt-6 text-sm text-ink-soft">This was a demo, so nothing was saved. <Link to="/" className="font-bold text-brand-700 underline">Back to home</Link></p>}
-            {!guest && !active && <p className="mt-6 text-sm text-ink-soft">Your results are not saved on this screen yet.</p>}
+            {!guest && !active && <p className="mt-6 text-sm text-ink-soft">{t('Your results are not saved on this screen yet.')}</p>}
           </div>
         )}
       </main>
