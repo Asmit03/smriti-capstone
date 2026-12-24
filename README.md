@@ -9,7 +9,7 @@ AI-based cognitive gaming and memory assistance platform for elderly dementia pa
 **Working now**
 - Accounts: caregiver signup and login, Google sign-in, forgot password (emailed reset link), email verification (6-digit code), sessions remembered for 7 days.
 - Patient profiles created by caregivers (picture, optional PIN) and a "Who is playing?" screen for a shared device.
-- **Picture Matching**, **Identify the Object**, **Complete the Sequence** and **Remember the Pictures** (three levels each), playable signed in or as a public demo from the landing page. Results are saved per patient profile.
+- **Picture Matching**, **Identify the Object**, **Complete the Sequence**, **Remember the Pictures** and **Sort the Objects** (three levels each), playable signed in or as a public demo from the landing page. Results are saved per patient profile.
 - Lost connection: a game finished without internet is kept on that device and sent by itself when the connection returns, once, even after a refresh or restart. The site must already be open; it does not start without internet.
 - Caregiver dashboard with real activity numbers for the selected patient.
 - Reminders: a caregiver sets them per patient (every day, some weekdays, or once). They appear on the patient's screen when due, with "Done", "Later" (30 minutes) and "Not today". In-app only: nothing is emailed or pushed, so they are not for medicines or anything urgent.
@@ -78,7 +78,7 @@ Add `--remove` to take admin rights away (the account goes back to being a careg
 
 ### Games
 
-**Picture Matching** (three levels: 3, 4 or 6 pairs), **Identify the Object** (three levels: 3, 5 or 6 pictures, with 2, 3 or 4 names to choose from), **Complete the Sequence** (three levels: 3, 4 or 6 rows, with 2, 3 or 4 pictures to choose from) and **Remember the Pictures** (three levels: 3, 4 or 5 rounds, with 2, 3 or 4 pictures to look at) are playable. All are calm by design: no timer, no "wrong" messages, a hint button ("Look again" in Remember the Pictures), and "Stop for now" at any time. Each finished or stopped game is saved to the patient profile that was playing, and the caregiver dashboard shows real numbers from it (activities this week, finished, average time, per-day chart).
+**Picture Matching** (three levels: 3, 4 or 6 pairs), **Identify the Object** (three levels: 3, 5 or 6 pictures, with 2, 3 or 4 names to choose from), **Complete the Sequence** (three levels: 3, 4 or 6 rows, with 2, 3 or 4 pictures to choose from), **Remember the Pictures** (three levels: 3, 4 or 5 rounds, with 2, 3 or 4 pictures to look at) and **Sort the Objects** (three levels: 4, 6 or 8 objects, with 2, 3 or 4 groups) are playable. All are calm by design: no timer, no "wrong" messages, a hint button ("Look again" in Remember the Pictures), and "Stop for now" at any time. Each finished or stopped game is saved to the patient profile that was playing, and the caregiver dashboard shows real numbers from it (activities this week, finished, average time, per-day chart).
 
 **Try without signing up:** the game cards on the landing page open a public demo (`/try/<game>`). It is fully playable but nothing is saved, and the finish screen invites the visitor to create an account. Games that are not built yet show "Coming soon" there.
 

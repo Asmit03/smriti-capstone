@@ -8,6 +8,7 @@ const games = [
   { key: 'identify-object', icon: '🔍', name: 'Identify the Object', text: 'Pick the right name for a familiar picture.', tint: 'bg-sky-100' },
   { key: 'complete-sequence', icon: '🧩', name: 'Complete the Sequence', text: 'Choose what comes next in a simple pattern.', tint: 'bg-berry-100' },
   { key: 'remember-pictures', icon: '🖼️', name: 'Remember the Pictures', text: 'Look at a few pictures, then pick the one you saw.', tint: 'bg-brand-100' },
+  { key: 'sort-objects', icon: '🧺', name: 'Sort the Objects', text: 'Put everyday things into the group they belong to.', tint: 'bg-sun-100' },
 ]
 
 const steps = [

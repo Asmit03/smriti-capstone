@@ -1,45 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import ReadAloud from '../../../components/ReadAloud.jsx'
 import { Button } from '../../../components/ui.jsx'
-import { useRightChime } from '../../../lib/sound.js'
-import { newGame, current, choose, next, isComplete, totalQuestions } from './logic.js'
+import Choices from '../Choices.jsx'
+import { useQuestionGame } from '../useQuestionGame.js'
+import { newGame, current, choose, isComplete, totalQuestions } from './logic.js'
 
 // A few pictures to look at, then a choice: which one was there? Calm by design: the pictures stay until the
 // person is ready, they can be seen again at any time, and a wrong pick is just set aside.
 // Props: level (1-3) and onEnd(outcome, metrics), called once when the game finishes or is stopped.
 export default function RememberPictures({ level, onEnd }) {
-  const [game, setGame] = useState(() => newGame(level))
   const [looking, setLooking] = useState(true)
-  const [hintsUsed, setHintsUsed] = useState(0) // times the pictures were seen again
-  const [startedAt] = useState(() => Date.now()) // set once, when the game opens
-  const ended = useRef(false)
-  useRightChime(game.answeredRight)
-
-  const finish = (outcome, g, hints) => {
-    if (ended.current) return
-    ended.current = true
-    onEnd(outcome, {
-      attempts: g.attempts,
-      correct: g.correct,
-      total: totalQuestions(g),
-      hintsUsed: hints,
-      skips: 0,
-      durationSeconds: Math.round((Date.now() - startedAt) / 1000),
-    })
-  }
-
-  // Right answer: a moment to enjoy it, then the next pictures (or finish).
-  useEffect(() => {
-    if (!game.answeredRight) return
-    const t = setTimeout(() => { setGame((g) => next(g)); setLooking(true) }, 2000)
-    return () => clearTimeout(t)
-  }, [game.answeredRight])
-
-  useEffect(() => {
-    if (!isComplete(game)) return
-    finish('completed', game, hintsUsed)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game])
+  const { game, setGame, addHint, stop } = useQuestionGame(() => newGame(level), onEnd, { onNext: () => setLooking(true) })
 
   if (isComplete(game)) return null
   const q = current(game)
@@ -68,44 +39,14 @@ export default function RememberPictures({ level, onEnd }) {
           ))}
         </ul>
       ) : (
-        <div className="mt-6 flex flex-wrap justify-center gap-4">
-          {q.options.map((o) => {
-            const right = game.answeredRight && o.key === q.picture.key
-            const aside = game.wrong.includes(o.key)
-            return (
-              <button
-                key={o.key}
-                type="button"
-                onClick={() => setGame((g) => choose(g, o.key))}
-                disabled={aside || game.answeredRight}
-                className={`w-36 rounded-3xl px-3 py-4 text-xl font-bold ring-2 transition-colors sm:w-40 ${
-                  right
-                    ? 'bg-brand-100 ring-brand-500'
-                    : aside
-                      ? 'bg-sand/60 text-ink-soft opacity-50 ring-sand'
-                      : 'bg-white ring-brand-600 hover:bg-brand-50'
-                }`}
-              >
-                <span className="mb-2 block text-6xl leading-none" aria-hidden>{o.emoji}</span>
-                {o.label}
-              </button>
-            )
-          })}
-        </div>
+        <Choices game={game} options={q.options} answer={q.picture.key} onPick={(key) => setGame((g) => choose(g, key))} />
       )}
 
       <div className="mt-8 flex flex-wrap justify-center gap-4">
-        {looking ? (
-          <Button size="lg" onClick={() => setLooking(false)}>I am ready</Button>
-        ) : (
-          <Button
-            variant="warm"
-            size="lg"
-            onClick={() => { setLooking(true); setHintsUsed((n) => n + 1) }}
-            disabled={game.answeredRight}
-          >👀 Look again</Button>
-        )}
-        <Button variant="secondary" size="lg" onClick={() => finish('stopped', game, hintsUsed)}>Stop for now</Button>
+        {looking
+          ? <Button size="lg" onClick={() => setLooking(false)}>I am ready</Button>
+          : <Button variant="warm" size="lg" onClick={() => { setLooking(true); addHint() }} disabled={game.answeredRight}>👀 Look again</Button>}
+        <Button variant="secondary" size="lg" onClick={stop}>Stop for now</Button>
       </div>
     </div>
   )

@@ -6,6 +6,8 @@ import CompleteSequence from './completeSequence/CompleteSequence.jsx'
 import { LEVELS as SEQUENCE_LEVELS } from './completeSequence/logic.js'
 import RememberPictures from './rememberPictures/RememberPictures.jsx'
 import { LEVELS as REMEMBER_LEVELS } from './rememberPictures/logic.js'
+import SortObjects from './sortObjects/SortObjects.jsx'
+import { LEVELS as SORT_LEVELS } from './sortObjects/logic.js'
 
 // Games that are actually playable. To add one: build a component that takes { level, onEnd(outcome, metrics) },
 // add it here, and add its key to GAME_KEYS in backend/src/models/GameSession.js. The shell in GamePage.jsx
@@ -46,5 +48,14 @@ export const playable = {
     finishText: (r) => (r.outcome === 'completed'
       ? `You remembered all ${r.metrics.total} pictures.`
       : `You remembered ${r.metrics.correct} of ${r.metrics.total} pictures. You can come back any time.`),
+  },
+  'sort-objects': {
+    Component: SortObjects,
+    levels: Object.entries(SORT_LEVELS).map(([level, v]) => ({ level: Number(level), name: v.name, hint: v.hint })),
+    intro: 'You will see one object at a time. Pick the group it belongs to.',
+    levelQuestion: 'How many objects today?',
+    finishText: (r) => (r.outcome === 'completed'
+      ? `You sorted all ${r.metrics.total} objects.`
+      : `You sorted ${r.metrics.correct} of ${r.metrics.total} objects. You can come back any time.`),
   },
 }
