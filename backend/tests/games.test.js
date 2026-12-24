@@ -90,7 +90,7 @@ test('Identify the Object sessions are accepted and stored under their own game 
 
 test('sessions of the later games are accepted', async () => {
   const { api, id } = await caregiverWithPatient('g1c@example.test')
-  for (const gameKey of ['complete-sequence', 'remember-pictures']) {
+  for (const gameKey of ['complete-sequence', 'remember-pictures', 'sort-objects']) {
     const r = await api('POST', `/patients/${id}/game-sessions`, session({ gameKey }))
     assert.equal(r.status, 201)
     assert.equal(await GameSession.countDocuments({ patientId: id, gameKey }), 1)
